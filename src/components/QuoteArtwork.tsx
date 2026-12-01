@@ -1,0 +1,369 @@
+import { forwardRef, type CSSProperties, type PointerEvent } from "react";
+import type { Quote } from "../data/quotes";
+import Calligraphy from "./Calligraphy";
+import { cn } from "../utils/cn";
+
+interface QuoteArtworkProps {
+  quote: Quote;
+  onClick?: () => void;
+  onTextPointerDown?: (event: PointerEvent<HTMLDivElement>) => void;
+  onTextPointerMove?: (event: PointerEvent<HTMLDivElement>) => void;
+  onTextPointerUp?: (event: PointerEvent<HTMLDivElement>) => void;
+  editable?: boolean;
+  dragging?: boolean;
+  exporting?: boolean;
+  className?: string;
+}
+
+const LAWN_LOCAL = "/images/lawn.jpg";
+const LAWN_REMOTE =
+  "https://images.pexels.com/photos/9409257/pexels-photo-9409257.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1200&w=1600";
+
+function PlantArt() {
+  return (
+    <svg
+      viewBox="0 0 220 280"
+      className="h-full w-auto"
+      fill="none"
+      aria-hidden="true"
+    >
+      <ellipse cx="110" cy="252" rx="54" ry="7" fill="#1c1917" opacity="0.06" />
+      <g stroke="#4B6149" strokeWidth="1.25" strokeLinecap="round">
+        <path d="M110 214V82" />
+        <path d="M110 178c-24-3-38-16-43-39 22 1 36 12 43 26" fill="#4B6149" fillOpacity="0.07" />
+        <path d="M110 155c22-3 34-16 38-35-20 1-32 11-38 24" fill="#4B6149" fillOpacity="0.05" />
+        <path d="M110 133c-17-6-25-20-24-39 17 5 24 17 24 30" fill="#4B6149" fillOpacity="0.06" />
+        <path d="M110 111c15-5 22-16 23-31-14 3-21 12-23 22" fill="#4B6149" fillOpacity="0.04" />
+        <path d="M110 196c-16-4-25-12-30-25 14 0 24 6 30 14" />
+        <path d="M110 192c14-3 23-11 27-23-13 0-22 5-27 12" />
+        <path d="M110 96c-3-16 2-27 12-36 4 15 0 26-12 36Z" fill="#4B6149" fillOpacity="0.08" />
+        <path d="M110 84c-1-13-7-22-17-28-1 13 4 22 17 28Z" fill="#4B6149" fillOpacity="0.05" />
+      </g>
+      <g stroke="#3E4A3E" strokeWidth="1.15">
+        <path d="M74 212h72v9H74z" fill="#FAF9F6" />
+        <path d="M81 221h58l-7 45H88l-7-45Z" fill="#FAF9F6" />
+        <path d="M86 232h48M88 242h44" opacity="0.28" />
+      </g>
+      <g fill="#4B6149" opacity="0.5">
+        <circle cx="152" cy="93" r="1.5" />
+        <circle cx="65" cy="153" r="1.2" />
+        <circle cx="144" cy="150" r="1" />
+      </g>
+    </svg>
+  );
+}
+
+function MoonArt() {
+  return (
+    <svg viewBox="0 0 220 220" className="h-[62%] w-auto" fill="none" aria-hidden="true">
+      <circle cx="110" cy="104" r="66" stroke="#1D3587" strokeWidth="0.8" opacity="0.13" />
+      <circle cx="110" cy="104" r="52" stroke="#1D3587" strokeWidth="0.7" opacity="0.09" strokeDasharray="1 5" />
+      <path
+        d="M126 66a40 40 0 1 0 25 68 34 34 0 0 1-25-68Z"
+        fill="#1D3587"
+        fillOpacity="0.045"
+        stroke="#1D3587"
+        strokeWidth="0.9"
+        strokeOpacity="0.35"
+      />
+      <circle cx="72" cy="88" r="1.7" fill="#1D3587" opacity="0.4" />
+      <circle cx="148" cy="142" r="1.1" fill="#1D3587" opacity="0.3" />
+      <circle cx="160" cy="68" r="0.9" fill="#1D3587" opacity="0.3" />
+      <path d="M46 160c18 7 42 6 62-2" stroke="#4B6149" strokeWidth="0.8" opacity="0.35" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function HillsArt({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 400 170"
+      preserveAspectRatio="none"
+      className={cn("w-full", className)}
+      fill="none"
+      aria-hidden="true"
+    >
+      <g stroke="#FAF9F6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M0 108c44-27 78-11 116-32 27-15 46 9 74 4 36-7 56-30 92-20 44 12 70 30 118 12" opacity="0.62" strokeWidth="1.1" />
+        <path d="M0 127c40-22 80-4 118-25 30-17 52 6 78 2 38-6 58-26 96-16 42 11 66 25 108 10" opacity="0.4" strokeWidth="0.9" />
+        <path d="M0 145c54-18 88 2 132-13 36-12 58 8 92 4 40-5 68-20 104-10 30 8 48 13 72 8" opacity="0.26" strokeWidth="0.8" />
+        <path d="M0 160c58-11 104 4 156-6 48-9 82 7 124 2 44-5 72-9 120-2" opacity="0.16" strokeWidth="0.7" />
+      </g>
+      <g stroke="#FAF9F6" strokeWidth="0.9" opacity="0.46" strokeLinecap="round">
+        <path d="M92 122v-19M92 112l-6-7M92 106l6-6M92 116l7-5" />
+        <path d="M104 125v-12M104 119l-4-4M104 116l4-4" />
+        <path d="M306 126v-16M306 118l-6-6M306 113l5-5" />
+      </g>
+      <circle cx="332" cy="63" r="13" stroke="#FAF9F6" strokeWidth="0.85" opacity="0.4" />
+      <path d="M268 58c4-4 7-4 11 0M282 52c3-3 6-3 9 0" stroke="#FAF9F6" strokeWidth="0.9" opacity="0.42" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function GradientBackdrop() {
+  return (
+    <>
+      <div className="absolute inset-0 bg-[#EFEDF0]" />
+      <div
+        className="absolute -left-[22%] -top-[16%] h-[78%] w-[92%] opacity-95 blur-2xl"
+        style={{
+          background:
+            "radial-gradient(ellipse at 46% 46%, rgba(245,190,201,0.95) 0%, rgba(245,190,201,0.45) 42%, rgba(245,190,201,0) 72%)",
+        }}
+      />
+      <div
+        className="absolute -right-[24%] -top-[10%] h-[82%] w-[88%] opacity-90 blur-2xl"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 48%, rgba(186,205,235,0.95) 0%, rgba(186,205,235,0.42) 44%, rgba(186,205,235,0) 74%)",
+        }}
+      />
+      <div
+        className="absolute -bottom-[28%] left-[8%] h-[78%] w-[96%] opacity-90 blur-3xl"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 50%, rgba(243,228,201,0.92) 0%, rgba(240,226,213,0.4) 48%, rgba(240,226,213,0) 76%)",
+        }}
+      />
+      <div
+        className="absolute bottom-[4%] right-[10%] h-[34%] w-[42%] opacity-60 blur-2xl"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 50%, rgba(252,248,247,0.9) 0%, rgba(252,248,247,0) 70%)",
+        }}
+      />
+    </>
+  );
+}
+
+function SourceRow({ quote, light, film }: { quote: Quote; light: boolean; film?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-4 px-[7%] pb-[5.5%] pt-10",
+        film && "bg-gradient-to-t from-black/35 via-black/10 to-transparent",
+      )}
+      style={{ color: light ? "rgba(250,249,246,0.94)" : "rgba(28,25,23,0.72)" }}
+    >
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          <span
+            className="inline-block h-[3px] w-[3px]"
+            style={{ background: light ? "rgba(250,249,246,0.8)" : "#1D3587" }}
+          />
+          <p className="truncate font-serif text-[10px] tracking-[0.08em] opacity-90 sm:text-[11px]">
+            {quote.source || "未署名 · 一句私藏"}
+          </p>
+        </div>
+        <p className="mt-1 text-[7.5px] uppercase tracking-[0.24em] opacity-55">
+          XiaoJu · private collection
+        </p>
+      </div>
+      <span className="shrink-0 font-display text-[11px] tracking-[0.16em] opacity-65">
+        {quote.date}
+      </span>
+    </div>
+  );
+}
+
+const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function QuoteArtwork(
+  {
+    quote,
+    onClick,
+    onTextPointerDown,
+    onTextPointerMove,
+    onTextPointerUp,
+    editable = false,
+    dragging = false,
+    exporting = false,
+    className,
+  },
+  ref,
+) {
+  const onFilm = quote.background === "film";
+  const lightText = quote.background === "klein" || (onFilm && quote.y >= 47);
+  const color = lightText ? "#FAF9F6" : "#1C1917";
+
+  const textStyle: CSSProperties = {
+    left: `${quote.x}%`,
+    top: `${quote.y}%`,
+    width: "80%",
+    transform: "translate(-50%, -50%)",
+    color,
+    touchAction: editable ? "none" : undefined,
+    zIndex: 15,
+    textShadow:
+      quote.background === "paper"
+        ? "0 0 12px rgba(250,249,246,0.95), 0 0 4px rgba(250,249,246,0.9)"
+        : undefined,
+  };
+
+  return (
+    <div
+      ref={ref}
+      onClick={onClick}
+      className={cn(
+        "relative isolate h-full w-full select-none overflow-hidden",
+        onClick && "cursor-pointer",
+        className,
+      )}
+      style={
+        {
+          containerType: "inline-size",
+          backgroundColor: quote.background === "klein" ? "#1D3587" : "#FAF9F6",
+        } as CSSProperties
+      }
+    >
+      {quote.background === "gradient" && <GradientBackdrop />}
+
+      {quote.background === "paper" && (
+        <div className="absolute inset-0 overflow-hidden bg-[#FAF9F6]">
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 48%, rgba(255,255,255,0.9) 0%, rgba(244,243,238,0.5) 56%, rgba(240,239,234,0.35) 100%)",
+            }}
+          />
+          {quote.paperArt === "moon" ? (
+            <div className="absolute inset-0 flex items-center justify-center opacity-95">
+              <MoonArt />
+            </div>
+          ) : (
+            <div className="absolute inset-x-0 bottom-[15%] flex h-[60%] justify-center opacity-95">
+              <PlantArt />
+            </div>
+          )}
+          <p className="absolute left-[7%] top-[7%] font-serif text-[7px] tracking-[0.24em] text-ink/30">
+            BOTANY · 沿河
+          </p>
+          <p className="absolute bottom-[17%] left-[7%] font-display text-[7px] tracking-[0.22em] text-ink/25">
+            NO. 02
+          </p>
+          <span className="absolute left-[7%] top-[7%] h-[14px] w-[1px] bg-[#1D3587]/25" />
+          <span className="absolute left-[7%] top-[7%] h-[1px] w-[14px] bg-[#1D3587]/25" />
+          <span className="absolute right-[7%] bottom-[16%] h-[10px] w-[10px] border-r border-b border-[#4B6149]/30" />
+        </div>
+      )}
+
+      {quote.background === "klein" && (
+        <div className="absolute inset-0 overflow-hidden">
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(115% 90% at 18% 4%, rgba(72,104,190,0.55) 0%, rgba(29,53,135,0) 58%), radial-gradient(100% 80% at 95% 100%, rgba(11,25,72,0.65) 0%, rgba(29,53,135,0) 64%), linear-gradient(160deg, #203a90 0%, #1D3587 55%, #182d74 100%)",
+            }}
+          />
+          <div
+            className="absolute inset-0 opacity-[0.14]"
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(0deg, rgba(250,249,246,0.35) 0px, rgba(250,249,246,0.35) 0.5px, transparent 0.5px, transparent 4px)",
+            }}
+          />
+          <HillsArt className="absolute inset-x-0 bottom-0 h-[38%] opacity-90" />
+          <span className="absolute right-[7%] top-[8%] h-[26px] w-[1px] bg-[#FAF9F6]/25" />
+        </div>
+      )}
+
+      {onFilm && (
+        <div className="absolute inset-0 overflow-hidden bg-[#FAF9F6]">
+          <div className="absolute inset-x-0 top-0 h-[46%]">
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse at 30% 20%, rgba(240,236,226,0.6) 0%, transparent 65%), #FAF9F6",
+              }}
+            />
+            <div className="absolute inset-x-[7%] top-[24%] flex items-center justify-between text-[7px] uppercase tracking-[0.3em] text-ink/40">
+              <span>Field note</span>
+              <span>35mm · 04</span>
+            </div>
+            <p className="absolute inset-x-[7%] top-[38%] font-serif text-[12px] tracking-[0.22em] text-ink/45">
+              夏天，有两种说法。
+            </p>
+            <div className="absolute inset-x-[7%] top-[58%] h-px bg-ink/10" />
+          </div>
+          <div className="absolute inset-x-0 bottom-0 h-[56%] overflow-hidden">
+            <img
+              src={LAWN_LOCAL}
+              onError={(event) => {
+                event.currentTarget.onerror = null;
+                event.currentTarget.src = LAWN_REMOTE;
+              }}
+              alt="阳光下带长影的绿色草坪，胶片质感"
+              className="h-full w-full object-cover"
+              style={{ filter: "saturate(0.88) contrast(1.03) sepia(0.09)" }}
+              draggable={false}
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#1C1917]/10 via-transparent to-[#1C1917]/35" />
+            <div className="absolute left-[6%] top-[8%] flex items-center gap-1.5 text-[6.5px] tracking-[0.28em] text-white/60">
+              <span className="inline-block h-[5px] w-[5px] border border-white/60" />
+              <span>FILM 04</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div
+        onPointerDown={onTextPointerDown}
+        onPointerMove={onTextPointerMove}
+        onPointerUp={onTextPointerUp}
+        onPointerCancel={onTextPointerUp}
+        className={cn(
+          "absolute flex flex-col items-center justify-center",
+          editable && "group/text cursor-grab active:cursor-grabbing",
+          editable && dragging && "cursor-grabbing",
+        )}
+        style={textStyle}
+      >
+        {editable && dragging && !exporting && (
+          <span className="pointer-events-none absolute -inset-3 border border-dashed border-[#1D3587]/55">
+            <span className="absolute -left-[2.5px] -top-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
+            <span className="absolute -right-[2.5px] -top-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
+            <span className="absolute -bottom-[2.5px] -left-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
+            <span className="absolute -bottom-[2.5px] -right-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
+          </span>
+        )}
+        <Calligraphy
+          text={quote.text}
+          brush={quote.brush}
+          wander={quote.wander}
+          density={quote.density}
+          thickness={quote.thickness}
+          color={color}
+          placeholder={editable ? "写下一句，想记住的话" : "（空白的一句）"}
+        />
+      </div>
+
+      {quote.text.trim().length === 0 && !editable && (
+        <div className="absolute inset-0 z-10" />
+      )}
+
+      <SourceRow quote={quote} light={lightText} film={onFilm} />
+
+      <div className="absolute inset-x-0 top-0 z-20 flex justify-center pt-[4.5%] text-[6.5px] uppercase tracking-[0.34em] opacity-40">
+        <span style={{ color }}>Xiao Ju · 私人句集</span>
+      </div>
+
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 z-30",
+          quote.background === "klein" ? "grain-light" : quote.background === "film" ? "grain-light" : "grain-layer",
+        )}
+        style={{ opacity: Math.min(0.14 + quote.grain * 0.0042, 0.58) }}
+      />
+
+      {quote.background === "gradient" && (
+        <div className="pointer-events-none absolute inset-[4%] z-10 border border-[#1C1917]/[0.07]">
+          <span className="absolute -left-[2px] -top-[2px] h-[7px] w-[7px] border-l border-t border-[#1D3587]/40" />
+          <span className="absolute -bottom-[2px] -right-[2px] h-[7px] w-[7px] border-b border-r border-[#1D3587]/40" />
+        </div>
+      )}
+    </div>
+  );
+});
+
+export default QuoteArtwork;
