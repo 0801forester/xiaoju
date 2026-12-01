@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Sidebar from "./components/Sidebar";
-import QuoteCard from "./components/QuoteCard";
+import GalleryWall from "./components/GalleryWall";
+import QuoteLightbox from "./components/QuoteLightbox";
 import QuoteArtwork from "./components/QuoteArtwork";
 import Studio from "./components/Studio";
 import {
@@ -20,6 +21,7 @@ import {
   StarIcon,
 } from "./components/icons";
 import {
+  BRUSHES,
   createBlankQuote,
   NAV_ITEMS,
   PRESET_QUOTES,
@@ -29,6 +31,7 @@ import {
   type QuoteTag,
 } from "./data/quotes";
 import { cn } from "./utils/cn";
+import { formatCalendarInfo, useLiveDate } from "./utils/date";
 
 const STORAGE_KEY = "xiaoju.quotes.v2";
 
@@ -58,8 +61,12 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"masonry" | "carousel">("masonry");
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [viewingId, setViewingId] = useState<string | null>(null);
   const [studio, setStudio] = useState<{ quote: Quote; editing: boolean; key: number } | null>(null);
   const [toast, setToast] = useState<{ message: string; id: number } | null>(null);
+
+  const now = useLiveDate();
+  const cal = useMemo(() => formatCalendarInfo(now), [now]);
 
   const desktopSearchRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
@@ -81,9 +88,9 @@ export default function App() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(quotes));
     } catch {
-      // Favorites still work for the session.
+      notify("本地存储空间已满，自定义大图仅在当前会话保留");
     }
-  }, [quotes]);
+  }, [quotes, notify]);
 
   const visible = useMemo(() => {
     let list = quotes;
@@ -251,8 +258,8 @@ export default function App() {
             </div>
             <div className="leading-none">
               <p className="font-serif text-[16px] tracking-[0.08em]">小句</p>
-              <p className="mt-[4px] text-[6.5px] uppercase tracking-[0.24em] text-ink/35">
-                Personal quotes
+              <p className="mt-[4px] text-[7px] tracking-[0.2em] text-ink/40 tabular-nums">
+                {cal.shortDate} · {cal.weekdayZh}
               </p>
             </div>
           </div>
@@ -435,10 +442,12 @@ export default function App() {
 
             <div className="hidden shrink-0 items-end gap-6 sm:flex">
               <div className="text-right">
-                <p className="text-[8.5px] uppercase tracking-[0.2em] text-ink/32">This week</p>
+                <p className="text-[8.5px] uppercase tracking-[0.2em] text-ink/32">
+                  Archive · {cal.shortDate}
+                </p>
                 <div className="mt-1.5 flex items-baseline justify-end gap-1.5">
-                  <span className="font-display text-[36px] leading-none tracking-[-0.02em] text-ink/85">
-                    {String(Math.min(counts.week, 7)).padStart(2, "0")}
+                  <span className="font-display text-[36px] leading-none tracking-[-0.02em] text-ink/85 tabular-nums">
+                    {String(counts.all).padStart(2, "0")}
                   </span>
                   <span className="text-[9px] tracking-[0.12em] text-ink/38">句</span>
                 </div>
@@ -536,7 +545,7 @@ export default function App() {
                   )}
                 >
                   <GridIcon size={12} />
-                  瀑布流灵感墙
+                  画廊灵感墙
                 </button>
                 <button
                   type="button"
@@ -593,7 +602,7 @@ export default function App() {
                 <div className="mb-4 flex items-center justify-between">
                   <p className="flex items-center gap-2 text-[9px] uppercase tracking-[0.2em] text-ink/32">
                     <span className="inline-block h-[4px] w-[4px] bg-klein/60" />
-                    Inspiration wall · 灵感墙
+                    Inspiration gallery · 画廊灵感墙
                   </p>
                   <button
                     type="button"
@@ -604,19 +613,13 @@ export default function App() {
                     <ArrowUpRightIcon size={10} />
                   </button>
                 </div>
-                <div className="columns-1 gap-5 sm:columns-2 xl:columns-3">
-                  {visible.map((quote, index) => (
-                    <QuoteCard
-                      key={quote.id}
-                      quote={quote}
-                      index={index}
-                      delay={Math.min(index * 55, 280)}
-                      onOpen={openStudio}
-                      onStar={handleStar}
-                    />
-                  ))}
-                </div>
-                <div className="mt-4 flex items-center justify-center gap-3 py-4">
+                <GalleryWall
+                  quotes={visible}
+                  onView={(quote) => setViewingId(quote.id)}
+                  onEdit={openStudio}
+                  onStar={handleStar}
+                />
+                <div className="mt-8 flex items-center justify-center gap-3 py-4">
                   <span className="h-px w-8 bg-ink/10" />
                   <p className="font-serif text-[10px] tracking-[0.16em] text-ink/28">
                     每一句，都是一小片自己
@@ -733,13 +736,8 @@ export default function App() {
                           {currentQuote.date}
                         </span>
                         <span className="rounded-[4px] border border-ink/10 px-1.5 py-[3px]">
-                          {currentQuote.brush === "cursive"
-                            ? "随性连笔"
-                            : currentQuote.brush === "dry"
-                              ? "干枯飞白"
-                              : currentQuote.brush === "geometric"
-                                ? "几何折线"
-                                : "毛线缠绕"}
+                          {BRUSHES.find((b) => b.id === currentQuote.brush)?.label ??
+                            currentQuote.brush}
                         </span>
                       </div>
                     </div>
@@ -817,7 +815,9 @@ export default function App() {
             <div className="flex items-center gap-3 text-[8.5px] uppercase tracking-[0.16em] text-ink/28">
               <span className="hidden sm:inline">把生活读慢一点</span>
               <span className="hidden h-[8px] w-px bg-ink/12 sm:inline" />
-              <span className="font-display tracking-[0.14em]">© 2020—2026</span>
+              <span className="font-display tracking-[0.14em] tabular-nums">
+                © 2020—{cal.year}
+              </span>
               <button
                 type="button"
                 onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -850,6 +850,22 @@ export default function App() {
           <span className="h-[5px] w-[5px] shrink-0 bg-paper/70" />
           {toast.message}
         </div>
+      )}
+
+      {viewingId && !studio && (
+        <QuoteLightbox
+          quotes={visible}
+          currentId={viewingId}
+          onSelectId={setViewingId}
+          onClose={() => setViewingId(null)}
+          onEdit={(quote) => {
+            setViewingId(null);
+            openStudio(quote);
+          }}
+          onStar={handleStar}
+          onCopy={handleCopy}
+          onToast={notify}
+        />
       )}
 
       {studio && (

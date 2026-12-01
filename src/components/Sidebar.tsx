@@ -7,6 +7,7 @@ import {
   StarIcon,
 } from "./icons";
 import { cn } from "../utils/cn";
+import { formatCalendarInfo, useLiveDate } from "../utils/date";
 
 interface SidebarProps {
   active: NavId;
@@ -23,6 +24,9 @@ function NavGlyph({ id, active }: { id: NavId; active: boolean }) {
 }
 
 export default function Sidebar({ active, counts, onNavigate, onCreate }: SidebarProps) {
+  const now = useLiveDate();
+  const cal = formatCalendarInfo(now);
+
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[254px] flex-col border-r border-ink/[0.07] bg-stone-warm lg:flex">
       <div className="flex items-center gap-[10px] px-7 pb-6 pt-8">
@@ -44,40 +48,53 @@ export default function Sidebar({ active, counts, onNavigate, onCreate }: Sideba
       <div className="px-7 pb-5 pt-7">
         <p className="text-[8.5px] uppercase tracking-[0.28em] text-ink/35">Today · 今天</p>
         <div className="mt-3 flex items-end gap-3">
-          <span className="font-display text-[54px] font-medium leading-[0.78] tracking-[-0.03em] text-ink">
-            28
+          <span className="font-display text-[54px] font-medium leading-[0.78] tracking-[-0.03em] text-ink tabular-nums">
+            {cal.day}
           </span>
           <span className="mb-[2px] leading-none">
-            <span className="block font-display text-[12px] tracking-[0.24em] text-klein">NOV</span>
-            <span className="mt-[5px] block text-[9.5px] tracking-[0.1em] text-ink/40">2020</span>
+            <span className="block font-display text-[12px] tracking-[0.24em] text-klein">
+              {cal.monthEn}
+            </span>
+            <span className="mt-[5px] block text-[9.5px] tracking-[0.1em] text-ink/40 tabular-nums">
+              {cal.year}
+            </span>
           </span>
           <span className="mb-[3px] ml-auto text-right leading-none">
-            <span className="block font-serif text-[11px] text-ink/60">星期六</span>
-            <span className="mt-[5px] block text-[8px] tracking-[0.14em] text-ink/35">十一 · 廿八</span>
+            <span className="block font-serif text-[11px] text-ink/60">{cal.weekdayZh}</span>
+            {cal.lunarZh && (
+              <span className="mt-[5px] block text-[8px] tracking-[0.14em] text-ink/35">
+                {cal.lunarZh}
+              </span>
+            )}
           </span>
         </div>
         <p className="mt-4 font-display text-[11.5px] tracking-[0.06em] text-ink/45">
-          Saturday, Nov 28
+          {cal.fullEn}
         </p>
 
-        <div className="mt-4 grid grid-cols-7 gap-[3px]">
-          {["一", "二", "三", "四", "五", "六", "日"].map((day, index) => (
+        <div className="mt-4 grid grid-cols-7 gap-[3px]" aria-label="本周日期">
+          {cal.weekDays.map((item) => (
             <div
-              key={day}
+              key={item.label}
+              title={`${cal.year}.${cal.monthEn} · ${item.dayNum}日 周${item.label}`}
               className={cn(
-                "flex h-[25px] flex-col items-center justify-center rounded-[4px] border border-transparent text-[8px] tracking-[0.04em]",
-                index === 5
-                  ? "bg-klein text-paper/90"
-                  : "text-ink/32",
+                "flex h-[32px] flex-col items-center justify-center rounded-[4px] border border-transparent text-[8px] tracking-[0.04em] tabular-nums",
+                item.isToday
+                  ? "bg-klein text-paper"
+                  : item.isPast
+                    ? "text-ink/45"
+                    : "text-ink/28",
               )}
             >
-              <span>{day}</span>
+              <span>{item.label}</span>
               <span
                 className={cn(
-                  "mt-[3px] block h-px w-[7px]",
-                  index === 5 ? "bg-paper/45" : index < 5 ? "bg-ink/18" : "bg-transparent",
+                  "mt-[2px] font-display text-[8px] leading-none",
+                  item.isToday ? "text-paper/85" : "text-ink/30",
                 )}
-              />
+              >
+                {item.dayNum}
+              </span>
             </div>
           ))}
         </div>
@@ -120,7 +137,7 @@ export default function Sidebar({ active, counts, onNavigate, onCreate }: Sideba
                 {count !== null ? (
                   <span
                     className={cn(
-                      "font-display text-[10px] tracking-[0.06em]",
+                      "font-display text-[10px] tracking-[0.06em] tabular-nums",
                       isActive ? "text-klein/70" : "text-ink/28",
                     )}
                   >
@@ -152,15 +169,15 @@ export default function Sidebar({ active, counts, onNavigate, onCreate }: Sideba
       <div className="mt-auto px-5 pb-6 pt-5">
         <div className="mb-3 px-1">
           <div className="flex items-center justify-between text-[9.5px] tracking-[0.06em] text-ink/38">
-            <span>本周收录</span>
-            <span className="font-display text-[10px] tracking-[0.12em] text-ink/55">
-              {Math.min(counts.week, 7)} / 7
+            <span>累计收藏</span>
+            <span className="font-display text-[10px] tracking-[0.12em] text-ink/55 tabular-nums">
+              {counts.all} 句
             </span>
           </div>
           <div className="mt-2 h-[2px] w-full overflow-hidden bg-ink/[0.09]">
             <div
               className="h-full bg-klein/80 transition-[width] duration-500"
-              style={{ width: `${Math.min((counts.week / 7) * 100, 100)}%` }}
+              style={{ width: `${Math.min((counts.week / 12) * 100, 100)}%` }}
             />
           </div>
         </div>

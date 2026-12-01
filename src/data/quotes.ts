@@ -1,5 +1,35 @@
-export type BackgroundKind = "gradient" | "klein" | "film" | "paper";
-export type BrushKind = "cursive" | "dry" | "geometric" | "thread";
+import { formatShortDate } from "../utils/date";
+
+export type BackgroundKind = "gradient" | "klein" | "film" | "paper" | "custom";
+export type BrushKind =
+  | "cursive"
+  | "dry"
+  | "geometric"
+  | "thread"
+  | "running"
+  | "wild"
+  | "typewriter"
+  | "seal"
+  | "neon"
+  | "cutout";
+export type FontFamilyKind =
+  | "auto"
+  | "serif"
+  | "sans"
+  | "mashanzheng"
+  | "zhimang"
+  | "longcang"
+  | "liujian"
+  | "xiaowei"
+  | "display";
+export type BgArtEffect =
+  | "none"
+  | "engraving"
+  | "halftone"
+  | "duotone"
+  | "film-fade"
+  | "vignette";
+export type TextAlignKind = "left" | "center" | "right";
 export type QuoteTag = "电影台词" | "碎碎念" | "治愈";
 
 export interface Quote {
@@ -18,6 +48,32 @@ export interface Quote {
   x: number;
   y: number;
   paperArt?: "plant" | "moon";
+
+  // Custom image & background artistic adjustments
+  customBgUrl?: string;
+  bgBrightness?: number; // 50 - 150, default 100
+  bgContrast?: number; // 50 - 150, default 100
+  bgBlur?: number; // 0 - 24 px, default 0
+  bgArtEffect?: BgArtEffect;
+
+  // Typography settings
+  fontFamily?: FontFamilyKind;
+  fontSize?: number; // 0 = auto, or 16 - 72
+  letterSpacing?: number; // -6 - 40 (unit: 0.01em), 0 = brush default
+  lineHeight?: number; // 0 = brush default, or 10 - 26 (unit: 0.1)
+  fontWeight?: number; // 0 = brush default, or 300 | 400 | 500 | 600 | 700
+  textColor?: string; // "" = auto contrast
+  textAlign?: TextAlignKind;
+  scatter?: number; // 0 - 100
+
+  // Advanced text effects
+  effectFeibai?: number; // 0 - 100
+  effectRoughness?: number; // 0 - 100
+  effectInkBleed?: number; // 0 - 100
+  effectGlow?: number; // 0 - 100
+  effectGhost?: number; // 0 - 100
+  effectMisprint?: number; // 0 - 100
+  effectStroke?: number; // 0 - 100
 }
 
 export const TAGS: QuoteTag[] = ["电影台词", "碎碎念", "治愈"];
@@ -56,6 +112,93 @@ export const BACKGROUNDS: {
     swatch:
       "linear-gradient(180deg, #faf9f6, #f6f5f1), radial-gradient(ellipse at 50% 60%, #dfe8db 0%, transparent 55%)",
   },
+  {
+    id: "custom",
+    label: "自定义图",
+    en: "Custom photo",
+    swatch:
+      "linear-gradient(135deg, #eceae4 0%, #f8f7f3 50%, #dfe4ec 100%)",
+  },
+];
+
+export const BG_ART_EFFECTS: {
+  id: BgArtEffect;
+  label: string;
+  en: string;
+}[] = [
+  { id: "none", label: "原色", en: "Original" },
+  { id: "engraving", label: "版刻", en: "Engraving" },
+  { id: "halftone", label: "网点", en: "Halftone" },
+  { id: "duotone", label: "双色印", en: "Duotone" },
+  { id: "film-fade", label: "褪色", en: "Faded" },
+  { id: "vignette", label: "暗角", en: "Vignette" },
+];
+
+export const FONT_FAMILIES: {
+  id: FontFamilyKind;
+  label: string;
+  stack: string;
+  sample: string;
+}[] = [
+  { id: "auto", label: "随笔迹", stack: "", sample: "默" },
+  {
+    id: "serif",
+    label: "思源宋体",
+    stack: '"Noto Serif SC", "Songti SC", "STSong", serif',
+    sample: "宋",
+  },
+  {
+    id: "sans",
+    label: "思源黑体",
+    stack: '"Noto Sans SC", "Plus Jakarta Sans", "PingFang SC", sans-serif',
+    sample: "黑",
+  },
+  {
+    id: "mashanzheng",
+    label: "马善政楷",
+    stack: '"Ma Shan Zheng", "STKaiti", cursive',
+    sample: "楷",
+  },
+  {
+    id: "zhimang",
+    label: "志莽行书",
+    stack: '"Zhi Mang Xing", "Ma Shan Zheng", cursive',
+    sample: "行",
+  },
+  {
+    id: "longcang",
+    label: "龙藏草书",
+    stack: '"Long Cang", "Ma Shan Zheng", cursive',
+    sample: "草",
+  },
+  {
+    id: "liujian",
+    label: "流江毛草",
+    stack: '"Liu Jian Mao Cao", "Ma Shan Zheng", cursive',
+    sample: "狂",
+  },
+  {
+    id: "xiaowei",
+    label: "小薇碑体",
+    stack: '"ZCOOL XiaoWei", "Noto Serif SC", serif',
+    sample: "碑",
+  },
+  {
+    id: "display",
+    label: "杂志衬线",
+    stack: '"Cormorant Garamond", "Noto Serif SC", Georgia, serif',
+    sample: "Aa",
+  },
+];
+
+export const TEXT_COLOR_PRESETS: { color: string; label: string }[] = [
+  { color: "", label: "自动" },
+  { color: "#1C1917", label: "墨黑" },
+  { color: "#FAF9F6", label: "宣白" },
+  { color: "#1D3587", label: "克莱因" },
+  { color: "#4B6149", label: "苔绿" },
+  { color: "#9B2C2C", label: "朱砂" },
+  { color: "#78552B", label: "焦茶" },
 ];
 
 export const BRUSHES: {
@@ -92,6 +235,48 @@ export const BRUSHES: {
     en: "Thread",
     sample: "念",
     desc: "一根线绕着句子打转，像没说完的想念。",
+  },
+  {
+    id: "running",
+    label: "行云行书",
+    en: "Running",
+    sample: "云",
+    desc: "行云流水般自然流淌的毛笔行书，带一点手写落款感。",
+  },
+  {
+    id: "wild",
+    label: "狂草飞墨",
+    en: "Wild grass",
+    sample: "梦",
+    desc: "跌宕自由的草书节奏，带着墨点飞溅的情绪。",
+  },
+  {
+    id: "typewriter",
+    label: "旧式铅字",
+    en: "Letterpress",
+    sample: "影",
+    desc: "复古活字印刷的疏朗间距与轻微压痕错落。",
+  },
+  {
+    id: "seal",
+    label: "金石篆刻",
+    en: "Seal stamp",
+    sample: "印",
+    desc: "端严方正的印章框线与金石气息，像盖在纸上的落款。",
+  },
+  {
+    id: "neon",
+    label: "夜色灯管",
+    en: "Luminous",
+    sample: "光",
+    desc: "极简无衬线搭配微光灯带，适合夜幕与深色剧照。",
+  },
+  {
+    id: "cutout",
+    label: "拼贴剪报",
+    en: "Collage",
+    sample: "诗",
+    desc: "每个字像从旧书报上剪下来贴上纸面，带有手工折角。",
   },
 ];
 
@@ -153,7 +338,7 @@ export const PRESET_QUOTES: Quote[] = [
     date: "11.12",
     favorite: false,
     background: "film",
-    brush: "cursive",
+    brush: "running",
     wander: 32,
     density: 36,
     thickness: 3,
@@ -202,7 +387,7 @@ export function createBlankQuote(): Quote {
     text: "",
     source: "",
     tag: "碎碎念",
-    date: "11.28",
+    date: formatShortDate(new Date()),
     favorite: false,
     background: "gradient",
     brush: "cursive",
@@ -213,6 +398,25 @@ export function createBlankQuote(): Quote {
     x: 50,
     y: 48,
     paperArt: "plant",
+    bgBrightness: 100,
+    bgContrast: 100,
+    bgBlur: 0,
+    bgArtEffect: "none",
+    fontFamily: "auto",
+    fontSize: 0,
+    letterSpacing: 0,
+    lineHeight: 0,
+    fontWeight: 0,
+    textColor: "",
+    textAlign: "center",
+    scatter: 0,
+    effectFeibai: 0,
+    effectRoughness: 0,
+    effectInkBleed: 0,
+    effectGlow: 0,
+    effectGhost: 0,
+    effectMisprint: 0,
+    effectStroke: 0,
   };
 }
 
