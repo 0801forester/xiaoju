@@ -16,7 +16,6 @@ interface QuoteArtworkProps {
 }
 
 const LAWN_LOCAL = "/images/lawn.jpg";
-const LAWN_FALLBACK = "/images/lawn2.jpg";
 
 function PlantArt() {
   return (
@@ -136,15 +135,13 @@ function GradientBackdrop() {
 }
 
 function CustomPhotoBackdrop({ url }: { url?: string }) {
-  const [useCors, setUseCors] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const [phase, setPhase] = useState<"cors" | "plain" | "failed">("cors");
 
   useEffect(() => {
-    setUseCors(true);
-    setFailed(false);
+    setPhase("cors");
   }, [url]);
 
-  if (!url || failed) {
+  if (!url || phase === "failed") {
     return (
       <div
         className="absolute inset-0 flex flex-col items-center justify-center bg-[#EFECE5]"
@@ -155,7 +152,7 @@ function CustomPhotoBackdrop({ url }: { url?: string }) {
       >
         <div className="rounded-[4px] border border-dashed border-ink/15 px-4 py-2.5 text-center">
           <p className="font-serif text-[10px] tracking-[0.12em] text-ink/45">
-            {failed ? "图片链接暂时无法加载" : "在右侧上传、拖拽或粘贴图片"}
+            {phase === "failed" ? "图片链接暂时无法加载" : "在右侧上传、拖拽或粘贴图片"}
           </p>
         </div>
       </div>
@@ -167,21 +164,53 @@ function CustomPhotoBackdrop({ url }: { url?: string }) {
   return (
     <div className="absolute inset-0 bg-[#1C1917]">
       <img
+        key={`${url}-${phase}`}
         src={url}
-        crossOrigin={!isDataUrl && useCors ? "anonymous" : undefined}
+        crossOrigin={!isDataUrl && phase === "cors" ? "anonymous" : undefined}
         referrerPolicy="no-referrer"
         alt="自定义背景图片"
         className="h-full w-full object-cover"
         draggable={false}
         onError={() => {
-          if (!isDataUrl && useCors) {
-            setUseCors(false);
+          if (!isDataUrl && phase === "cors") {
+            setPhase("plain");
           } else {
-            setFailed(true);
+            setPhase("failed");
           }
         }}
       />
       <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/30" />
+    </div>
+  );
+}
+
+function FilmLawnPhoto() {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div
+      className="absolute inset-x-0 bottom-0 h-[56%] overflow-hidden"
+      style={{
+        background:
+          "radial-gradient(ellipse at 22% 24%, rgba(164,191,134,0.55) 0%, transparent 56%), radial-gradient(ellipse at 82% 78%, rgba(34,49,29,0.72) 0%, transparent 62%), linear-gradient(152deg, #6e8a60 0%, #4b6543 52%, #2f4329 100%)",
+      }}
+    >
+      {!failed && (
+        <img
+          src={LAWN_LOCAL}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          alt="阳光下带长影的绿色草坪，胶片质感"
+          className="h-full w-full object-cover"
+          style={{ filter: "saturate(0.88) contrast(1.03) sepia(0.09)" }}
+          draggable={false}
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#1C1917]/10 via-transparent to-[#1C1917]/35" />
+      <div className="absolute left-[6%] top-[8%] flex items-center gap-1.5 text-[6.5px] tracking-[0.28em] text-white/60">
+        <span className="inline-block h-[5px] w-[5px] border border-white/60" />
+        <span>FILM 04</span>
+      </div>
     </div>
   );
 }
@@ -476,24 +505,7 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
               </p>
               <div className="absolute inset-x-[7%] top-[58%] h-px bg-ink/10" />
             </div>
-            <div className="absolute inset-x-0 bottom-0 h-[56%] overflow-hidden">
-              <img
-                src={LAWN_LOCAL}
-                onError={(event) => {
-                  event.currentTarget.onerror = null;
-                  event.currentTarget.src = LAWN_FALLBACK;
-                }}
-                alt="阳光下带长影的绿色草坪，胶片质感"
-                className="h-full w-full object-cover"
-                style={{ filter: "saturate(0.88) contrast(1.03) sepia(0.09)" }}
-                draggable={false}
-              />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#1C1917]/10 via-transparent to-[#1C1917]/35" />
-              <div className="absolute left-[6%] top-[8%] flex items-center gap-1.5 text-[6.5px] tracking-[0.28em] text-white/60">
-                <span className="inline-block h-[5px] w-[5px] border border-white/60" />
-                <span>FILM 04</span>
-              </div>
-            </div>
+            <FilmLawnPhoto />
           </div>
         )}
 

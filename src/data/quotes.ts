@@ -103,7 +103,7 @@ export const BACKGROUNDS: {
     label: "胶片照片",
     en: "Film photo",
     swatch:
-      "linear-gradient(to bottom, #faf9f6 0 42%, transparent 42%), url('/images/lawn.jpg') center/cover",
+      "linear-gradient(to bottom, #faf9f6 0 42%, transparent 42%), url('/images/lawn.jpg') center/cover, linear-gradient(155deg, #6e8a60 0%, #3d5437 100%)",
   },
   {
     id: "paper",
