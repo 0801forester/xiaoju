@@ -2,6 +2,7 @@ import { useId, type CSSProperties } from "react";
 import {
   FONT_FAMILIES,
   type BrushKind,
+  type CardAspectRatio,
   type FontFamilyKind,
   type TextAlignKind,
 } from "../data/quotes";
@@ -14,6 +15,7 @@ interface CalligraphyProps {
   density: number;
   thickness: number;
   color: string;
+  aspectRatio?: CardAspectRatio;
   fontFamily?: FontFamilyKind;
   fontSize?: number;
   letterSpacing?: number;
@@ -32,7 +34,7 @@ interface CalligraphyProps {
   className?: string;
 }
 
-function autoFontSize(text: string, brush: BrushKind) {
+function autoFontSize(text: string, brush: BrushKind, aspectRatio?: CardAspectRatio) {
   const length = Math.max(text.replace(/\s/g, "").length, 1);
   let unit = 9.4;
   if (length > 6) unit = 8.1;
@@ -43,7 +45,11 @@ function autoFontSize(text: string, brush: BrushKind) {
   if (brush === "geometric" || brush === "typewriter" || brush === "seal") {
     unit *= 0.9;
   }
-  return `clamp(15px, ${unit}cqw, 58px)`;
+  if (aspectRatio === "16:9") unit *= 0.68;
+  else if (aspectRatio === "3:2") unit *= 0.8;
+  else if (aspectRatio === "1:1") unit *= 0.9;
+  else if (aspectRatio === "9:16") unit *= 1.06;
+  return `clamp(4px, ${unit.toFixed(2)}cqw, 58px)`;
 }
 
 function resolveFontFamily(brush: BrushKind, fontFamily?: FontFamilyKind): string {
@@ -441,6 +447,7 @@ export default function Calligraphy({
   density,
   thickness,
   color,
+  aspectRatio,
   fontFamily = "auto",
   fontSize = 0,
   letterSpacing = 0,
@@ -469,7 +476,7 @@ export default function Calligraphy({
   const computedFontSize =
     fontSize && fontSize > 0
       ? `${(fontSize * 0.25).toFixed(2)}cqw`
-      : autoFontSize(shown, brush);
+      : autoFontSize(shown, brush, aspectRatio);
 
   const resolvedFont = resolveFontFamily(brush, fontFamily);
   const resolvedLineHeight = resolveLineHeight(brush, lineHeight);

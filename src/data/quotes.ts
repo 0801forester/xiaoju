@@ -1,6 +1,22 @@
 import { formatShortDate } from "../utils/date";
 
-export type BackgroundKind = "gradient" | "klein" | "film" | "paper" | "custom";
+export type BackgroundKind =
+  | "gradient"
+  | "solid"
+  | "klein"
+  | "film"
+  | "paper"
+  | "custom";
+
+export type GradientKind =
+  | "diffused"
+  | "linear"
+  | "radial"
+  | "conic"
+  | "horizon";
+
+export type CardAspectRatio = "4:5" | "1:1" | "3:4" | "3:2" | "16:9" | "9:16";
+
 export type BrushKind =
   | "cursive"
   | "dry"
@@ -12,6 +28,7 @@ export type BrushKind =
   | "seal"
   | "neon"
   | "cutout";
+
 export type FontFamilyKind =
   | "auto"
   | "serif"
@@ -22,6 +39,7 @@ export type FontFamilyKind =
   | "liujian"
   | "xiaowei"
   | "display";
+
 export type BgArtEffect =
   | "none"
   | "engraving"
@@ -29,6 +47,7 @@ export type BgArtEffect =
   | "duotone"
   | "film-fade"
   | "vignette";
+
 export type TextAlignKind = "left" | "center" | "right";
 export type QuoteTag = "电影台词" | "碎碎念" | "治愈";
 
@@ -48,6 +67,14 @@ export interface Quote {
   x: number;
   y: number;
   paperArt?: "plant" | "moon";
+  aspectRatio?: CardAspectRatio;
+
+  // Background solid & gradient settings
+  bgColor1?: string;
+  bgColor2?: string;
+  bgColor3?: string;
+  bgGradientType?: GradientKind;
+  bgGradientAngle?: number;
 
   // Custom image & background artistic adjustments
   customBgUrl?: string;
@@ -78,6 +105,37 @@ export interface Quote {
 
 export const TAGS: QuoteTag[] = ["电影台词", "碎碎念", "治愈"];
 
+export const ASPECT_RATIOS: {
+  id: CardAspectRatio;
+  label: string;
+  css: string;
+  desc: string;
+}[] = [
+  { id: "4:5", label: "4:5", css: "4 / 5", desc: "剧照竖卡" },
+  { id: "1:1", label: "1:1", css: "1 / 1", desc: "正方形" },
+  { id: "3:4", label: "3:4", css: "3 / 4", desc: "经典书摘" },
+  { id: "3:2", label: "3:2", css: "3 / 2", desc: "胶片横幅" },
+  { id: "16:9", label: "16:9", css: "16 / 9", desc: "宽屏电影" },
+  { id: "9:16", label: "9:16", css: "9 / 16", desc: "手机壁纸" },
+];
+
+const PRESET_ASPECTS: Record<string, string> = {
+  bionic: "4 / 5",
+  river: "4 / 4.8",
+  sunrain: "5 / 4",
+  truth: "4 / 5",
+  moon: "1 / 1.05",
+  sugar: "1 / 1.02",
+};
+
+export function resolveAspectCss(quote: Quote): string {
+  if (quote.aspectRatio) {
+    const found = ASPECT_RATIOS.find((a) => a.id === quote.aspectRatio);
+    if (found) return found.css;
+  }
+  return PRESET_ASPECTS[quote.id] ?? "4 / 5";
+}
+
 export const BACKGROUNDS: {
   id: BackgroundKind;
   label: string;
@@ -86,10 +144,16 @@ export const BACKGROUNDS: {
 }[] = [
   {
     id: "gradient",
-    label: "弥散渐变",
-    en: "Diffused gradient",
+    label: "渐变背景",
+    en: "Gradient",
     swatch:
       "radial-gradient(circle at 22% 28%, #f4c5ce 0%, transparent 58%), radial-gradient(circle at 76% 26%, #c8d7ef 0%, transparent 60%), radial-gradient(circle at 50% 82%, #f1e0cb 0%, transparent 65%), #f3eef1",
+  },
+  {
+    id: "solid",
+    label: "自定义色",
+    en: "Solid color",
+    swatch: "linear-gradient(135deg, #2C3E50 0%, #2C3E50 50%, #D9CFC1 50%, #D9CFC1 100%)",
   },
   {
     id: "klein",
@@ -119,6 +183,43 @@ export const BACKGROUNDS: {
     swatch:
       "linear-gradient(135deg, #eceae4 0%, #f8f7f3 50%, #dfe4ec 100%)",
   },
+];
+
+export const GRADIENT_TYPES: {
+  id: GradientKind;
+  label: string;
+  en: string;
+}[] = [
+  { id: "diffused", label: "弥散渐变", en: "Mesh" },
+  { id: "linear", label: "线性渐变", en: "Linear" },
+  { id: "radial", label: "环形渐变", en: "Radial" },
+  { id: "conic", label: "锥形渐变", en: "Conic" },
+  { id: "horizon", label: "对称光晕", en: "Horizon" },
+];
+
+export const SOLID_COLOR_PRESETS: { color: string; label: string }[] = [
+  { color: "#FAF9F6", label: "宣纸白" },
+  { color: "#ECE8DF", label: "暖砂灰" },
+  { color: "#DCE3E8", label: "冷雾蓝" },
+  { color: "#E6DDD3", label: "燕麦米" },
+  { color: "#1C1917", label: "墨炭黑" },
+  { color: "#1D3587", label: "克莱因" },
+  { color: "#354834", label: "深苔绿" },
+  { color: "#5B2333", label: "勃艮第" },
+];
+
+export const GRADIENT_PALETTES: {
+  name: string;
+  c1: string;
+  c2: string;
+  c3: string;
+}[] = [
+  { name: "晨雾粉蓝", c1: "#F5BEC9", c2: "#BACDEB", c3: "#F3E4C9" },
+  { name: "日落琥珀", c1: "#F6B89E", c2: "#E77C6C", c3: "#F8E5C8" },
+  { name: "薄荷青苔", c1: "#CFE0D1", c2: "#9DBBAE", c3: "#F1EFE7" },
+  { name: "午夜克莱因", c1: "#1D3587", c2: "#3B5998", c3: "#111C44" },
+  { name: "焦糖胶片", c1: "#D9B99B", c2: "#9E6B4B", c3: "#F2E6D8" },
+  { name: "月光靛紫", c1: "#2A324B", c2: "#767B91", c3: "#E1E5EE" },
 ];
 
 export const BG_ART_EFFECTS: {
@@ -398,6 +499,12 @@ export function createBlankQuote(): Quote {
     x: 50,
     y: 48,
     paperArt: "plant",
+    aspectRatio: "4:5",
+    bgColor1: "#F5BEC9",
+    bgColor2: "#BACDEB",
+    bgColor3: "#F3E4C9",
+    bgGradientType: "diffused",
+    bgGradientAngle: 135,
     bgBrightness: 100,
     bgContrast: 100,
     bgBlur: 0,

@@ -267,3 +267,49 @@ export function EyeIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function SpatialCanvasIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3.5" y="4.5" width="7" height="9" rx="0.8" />
+      <rect x="13" y="3.5" width="7.5" height="5.5" rx="0.8" />
+      <rect x="12" y="12" width="8.5" height="8" rx="0.8" />
+      <circle cx="6.5" cy="17.5" r="2" />
+    </svg>
+  );
+}
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor" stroke="none">
+      <path d="M8 5.8v12.4a.6.6 0 0 0 .92.5l9.8-6.2a.6.6 0 0 0 0-1L8.92 5.3A.6.6 0 0 0 8 5.8Z" />
+    </svg>
+  );
+}
+
+export function PauseIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor" stroke="none">
+      <rect x="7" y="5.5" width="3.2" height="13" rx="0.8" />
+      <rect x="13.8" y="5.5" width="3.2" height="13" rx="0.8" />
+    </svg>
+  );
+}
+
+export function LockIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="1.5" />
+      <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
+    </svg>
+  );
+}
+
+export function KeyIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="8" cy="14" r="3.5" />
+      <path d="m10.8 11.4 8-8M16.5 5.7l2 2M14 8.2l1.8 1.8" />
+    </svg>
+  );
+}

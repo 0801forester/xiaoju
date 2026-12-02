@@ -1,0 +1,964 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Quote } from "../data/quotes";
+import { buildSpatialItems, type SpatialItem } from "../data/spatialItems";
+import QuoteArtwork from "./QuoteArtwork";
+import { cn } from "../utils/cn";
+import {
+  ArrowUpRightIcon,
+  CardsIcon,
+  GridIcon,
+  LockIcon,
+  PauseIcon,
+  PlayIcon,
+  RefreshIcon,
+  SpatialCanvasIcon,
+  StarIcon,
+} from "./icons";
+
+export interface CameraState {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+interface SpatialCanvasProps {
+  quotes: Quote[];
+  onSwitchView: (nextView: "masonry" | "carousel") => void;
+  onEdit?: (quote: Quote) => void;
+  onStar?: (quote: Quote) => void;
+  onLock?: () => void;
+  suspended?: boolean;
+}
+
+interface WorldBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+}
+
+// Asymmetric editorial curve: gentle takeoff, long damped deceleration landing.
+function solveCubicBezierY(t: number, p1x: number, p1y: number, p2x: number, p2y: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+
+  const sampleX = (u: number) =>
+    3 * (1 - u) * (1 - u) * u * p1x + 3 * (1 - u) * u * u * p2x + u * u * u;
+  const sampleDX = (u: number) =>
+    3 * (1 - u) * (1 - u) * p1x + 6 * (1 - u) * u * (p2x - p1x) + 3 * u * u * (1 - p2x);
+  const sampleY = (u: number) =>
+    3 * (1 - u) * (1 - u) * u * p1y + 3 * (1 - u) * u * u * p2y + u * u * u;
+
+  let u = t;
+  for (let i = 0; i < 6; i++) {
+    const dx = sampleDX(u);
+    if (Math.abs(dx) < 1e-6) break;
+    u -= (sampleX(u) - t) / dx;
+    u = Math.max(0, Math.min(1, u));
+  }
+  return sampleY(u);
+}
+
+function easeEditorial(t: number): number {
+  return solveCubicBezierY(t, 0.28, 0.08, 0.14, 1);
+}
+
+function computeBounds(list: SpatialItem[]): WorldBounds {
+  if (list.length === 0) {
+    return {
+      minX: 0,
+      minY: 0,
+      maxX: 1200,
+      maxY: 800,
+      width: 1200,
+      height: 800,
+      centerX: 600,
+      centerY: 400,
+    };
+  }
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const item of list) {
+    if (item.x < minX) minX = item.x;
+    if (item.y < minY) minY = item.y;
+    if (item.x + item.width > maxX) maxX = item.x + item.width;
+    if (item.y + item.height > maxY) maxY = item.y + item.height;
+  }
+
+  const width = Math.max(1, maxX - minX);
+  const height = Math.max(1, maxY - minY);
+  return {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width,
+    height,
+    centerX: minX + width / 2,
+    centerY: minY + height / 2,
+  };
+}
+
+function getOverviewCamera(bounds: WorldBounds, vw: number, vh: number): CameraState {
+  const padX = vw < 640 ? 0.88 : 0.82;
+  const padY = vh < 640 ? 0.76 : 0.78;
+  const rawScale = Math.min((vw * padX) / bounds.width, (vh * padY) / bounds.height);
+  const scale = Math.max(0.2, Math.min(0.95, rawScale));
+  return {
+    scale,
+    x: vw / 2 - bounds.centerX * scale,
+    y: vh / 2 - bounds.centerY * scale,
+  };
+}
+
+function getRegionCamera(
+  item: SpatialItem,
+  bounds: WorldBounds,
+  vw: number,
+  vh: number,
+): CameraState {
+  const overview = getOverviewCamera(bounds, vw, vh);
+  const scale = Math.min(0.96, Math.max(overview.scale * 1.56, overview.scale + 0.18));
+  const cx = item.x + item.width / 2;
+  const cy = item.y + item.height / 2;
+  const blendX = cx * 0.82 + bounds.centerX * 0.18;
+  const blendY = cy * 0.82 + bounds.centerY * 0.18;
+  return {
+    scale,
+    x: vw / 2 - blendX * scale,
+    y: vh / 2 - blendY * scale,
+  };
+}
+
+function getFocusCamera(item: SpatialItem, vw: number, vh: number): CameraState {
+  const availW = vw < 640 ? vw * 0.88 : vw * 0.74;
+  const availH = vw < 640 ? vh * 0.7 : vh * 0.78;
+  const baseScale = Math.min(availW / item.width, availH / item.height);
+  const scale = Math.min(3.2, baseScale * (item.focusScale ?? 1));
+  const cx = item.x + item.width / 2;
+  const cy = item.y + item.height / 2;
+  return {
+    scale,
+    x: vw / 2 - cx * scale,
+    y: vh / 2 - cy * scale,
+  };
+}
+
+const PARALLAX_STRENGTH = 0.28;
+
+export default function SpatialCanvas({
+  quotes,
+  onSwitchView,
+  onEdit,
+  onStar,
+  onLock,
+  suspended = false,
+}: SpatialCanvasProps) {
+  const items = useMemo(() => buildSpatialItems(quotes), [quotes]);
+  const bounds = useMemo(() => computeBounds(items), [items]);
+
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [autoTour, setAutoTour] = useState(true);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const worldRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const itemsRef = useRef<SpatialItem[]>(items);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  const cameraRef = useRef<CameraState>(
+    getOverviewCamera(
+      bounds,
+      typeof window !== "undefined" ? window.innerWidth : 1440,
+      typeof window !== "undefined" ? window.innerHeight : 900,
+    ),
+  );
+
+  // Unified RAF animation & drag inertia controller
+  const animRef = useRef<{
+    mode: "idle" | "tween" | "inertia";
+    startTime: number;
+    duration: number;
+    startWx: number;
+    startWy: number;
+    startScale: number;
+    targetWx: number;
+    targetWy: number;
+    targetScale: number;
+    vx: number;
+    vy: number;
+    lastFrameTime: number;
+  }>({
+    mode: "idle",
+    startTime: 0,
+    duration: 1200,
+    startWx: bounds.centerX,
+    startWy: bounds.centerY,
+    startScale: cameraRef.current.scale,
+    targetWx: bounds.centerX,
+    targetWy: bounds.centerY,
+    targetScale: cameraRef.current.scale,
+    vx: 0,
+    vy: 0,
+    lastFrameTime: 0,
+  });
+
+  const dragRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    lastTime: number;
+    moved: boolean;
+    vx: number;
+    vy: number;
+    cardId: string | null;
+  }>({
+    active: false,
+    pointerId: -1,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    lastTime: 0,
+    moved: false,
+    vx: 0,
+    vy: 0,
+    cardId: null,
+  });
+
+  const rafIdRef = useRef<number | null>(null);
+  const tourTimersRef = useRef<number[]>([]);
+  const tourIndexRef = useRef(0);
+  const focusedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    focusedIdRef.current = focusedId;
+  }, [focusedId]);
+
+  const applyCamera = useCallback((cam: CameraState) => {
+    cameraRef.current = cam;
+    if (worldRef.current) {
+      worldRef.current.style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.scale.toFixed(5)})`;
+    }
+
+    // Apply subtle depth parallax per card relative to viewport center.
+    // Because focused card center coincides with viewport center, its parallax offset naturally settles to (0, 0).
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const vw = typeof window !== "undefined" ? window.innerWidth || 1440 : 1440;
+    const vh = typeof window !== "undefined" ? window.innerHeight || 900 : 900;
+    const camCenterX = (vw / 2 - cam.x) / cam.scale;
+    const camCenterY = (vh / 2 - cam.y) / cam.scale;
+
+    for (const item of itemsRef.current) {
+      const el = cardRefs.current[item.id];
+      if (!el) continue;
+      if (reduced || Math.abs(item.depth - 1) < 0.001) {
+        el.style.transform = "translate3d(0px, 0px, 0)";
+        continue;
+      }
+      const cardCx = item.x + item.width / 2;
+      const cardCy = item.y + item.height / 2;
+      const factor = (item.depth - 1) * PARALLAX_STRENGTH;
+      const px = (cardCx - camCenterX) * factor;
+      const py = (cardCy - camCenterY) * factor;
+      el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
+    }
+  }, []);
+
+  const clearTourTimers = useCallback(() => {
+    for (const id of tourTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    tourTimersRef.current = [];
+  }, []);
+
+  const pauseTour = useCallback(() => {
+    clearTourTimers();
+    setAutoTour((prev) => (prev ? false : prev));
+  }, [clearTourTimers]);
+
+  const clampCameraToBounds = useCallback(
+    (cam: CameraState): CameraState => {
+      const vw = window.innerWidth || 1440;
+      const vh = window.innerHeight || 900;
+      const marginX = vw * 0.42;
+      const marginY = vh * 0.42;
+      const minCamX = marginX - bounds.maxX * cam.scale;
+      const maxCamX = vw - marginX - bounds.minX * cam.scale;
+      const minCamY = marginY - bounds.maxY * cam.scale;
+      const maxCamY = vh - marginY - bounds.minY * cam.scale;
+
+      return {
+        scale: cam.scale,
+        x:
+          minCamX <= maxCamX
+            ? Math.max(minCamX, Math.min(maxCamX, cam.x))
+            : (minCamX + maxCamX) / 2,
+        y:
+          minCamY <= maxCamY
+            ? Math.max(minCamY, Math.min(maxCamY, cam.y))
+            : (minCamY + maxCamY) / 2,
+      };
+    },
+    [bounds],
+  );
+
+  const stopMotionLoop = useCallback(() => {
+    if (rafIdRef.current !== null) {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+  }, []);
+
+  const startMotionLoop = useCallback(() => {
+    if (rafIdRef.current !== null) return;
+
+    const tick = (now: number) => {
+      const anim = animRef.current;
+      const vw = window.innerWidth || 1440;
+      const vh = window.innerHeight || 900;
+
+      if (anim.mode === "tween") {
+        const elapsed = now - anim.startTime;
+        const rawT = Math.min(1, Math.max(0, elapsed / Math.max(1, anim.duration)));
+        const e = easeEditorial(rawT);
+
+        const wx = anim.startWx + (anim.targetWx - anim.startWx) * e;
+        const wy = anim.startWy + (anim.targetWy - anim.startWy) * e;
+        const scale = anim.startScale * Math.pow(anim.targetScale / anim.startScale, e);
+
+        applyCamera({
+          scale,
+          x: vw / 2 - wx * scale,
+          y: vh / 2 - wy * scale,
+        });
+
+        if (rawT >= 1) {
+          anim.mode = "idle";
+          rafIdRef.current = null;
+          return;
+        }
+        rafIdRef.current = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      if (anim.mode === "inertia") {
+        const dt = Math.min(34, Math.max(1, now - anim.lastFrameTime));
+        anim.lastFrameTime = now;
+        const friction = Math.pow(0.92, dt / 16.667);
+        anim.vx *= friction;
+        anim.vy *= friction;
+
+        const next = clampCameraToBounds({
+          scale: cameraRef.current.scale,
+          x: cameraRef.current.x + anim.vx * dt,
+          y: cameraRef.current.y + anim.vy * dt,
+        });
+        applyCamera(next);
+
+        if (Math.hypot(anim.vx, anim.vy) < 0.02) {
+          anim.mode = "idle";
+          rafIdRef.current = null;
+          return;
+        }
+        rafIdRef.current = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      rafIdRef.current = null;
+    };
+
+    rafIdRef.current = window.requestAnimationFrame(tick);
+  }, [applyCamera, clampCameraToBounds]);
+
+  const flyTo = useCallback(
+    (target: CameraState, durationMs = 1250) => {
+      const vw = window.innerWidth || 1440;
+      const vh = window.innerHeight || 900;
+      const cur = cameraRef.current;
+
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) {
+        animRef.current.mode = "idle";
+        stopMotionLoop();
+        applyCamera(target);
+        return;
+      }
+
+      const startWx = (vw / 2 - cur.x) / cur.scale;
+      const startWy = (vh / 2 - cur.y) / cur.scale;
+      const targetWx = (vw / 2 - target.x) / target.scale;
+      const targetWy = (vh / 2 - target.y) / target.scale;
+
+      animRef.current = {
+        mode: "tween",
+        startTime: performance.now(),
+        duration: durationMs,
+        startWx,
+        startWy,
+        startScale: cur.scale,
+        targetWx,
+        targetWy,
+        targetScale: target.scale,
+        vx: 0,
+        vy: 0,
+        lastFrameTime: performance.now(),
+      };
+      startMotionLoop();
+    },
+    [applyCamera, startMotionLoop, stopMotionLoop],
+  );
+
+  const zoomOutToOverview = useCallback(
+    (durationMs = 1200) => {
+      const vw = window.innerWidth || 1440;
+      const vh = window.innerHeight || 900;
+      setFocusedId(null);
+      flyTo(getOverviewCamera(bounds, vw, vh), durationMs);
+    },
+    [bounds, flyTo],
+  );
+
+  const focusOnItem = useCallback(
+    (item: SpatialItem, durationMs = 1300) => {
+      const vw = window.innerWidth || 1440;
+      const vh = window.innerHeight || 900;
+      setFocusedId(item.id);
+      flyTo(getFocusCamera(item, vw, vh), durationMs);
+    },
+    [flyTo],
+  );
+
+  // Sync initial overview camera and keep centered cleanly on resize or quote filter updates
+  useEffect(() => {
+    const vw = window.innerWidth || 1440;
+    const vh = window.innerHeight || 900;
+    const activeId = focusedIdRef.current;
+    if (activeId) {
+      const activeItem = items.find((it) => it.id === activeId);
+      if (activeItem) {
+        applyCamera(getFocusCamera(activeItem, vw, vh));
+      } else {
+        setFocusedId(null);
+        applyCamera(getOverviewCamera(bounds, vw, vh));
+      }
+    } else {
+      applyCamera(getOverviewCamera(bounds, vw, vh));
+    }
+
+    const onResize = () => {
+      const nvw = window.innerWidth || 1440;
+      const nvh = window.innerHeight || 900;
+      const curId = focusedIdRef.current;
+      if (curId) {
+        const curItem = items.find((it) => it.id === curId);
+        if (curItem) {
+          applyCamera(getFocusCamera(curItem, nvw, nvh));
+          return;
+        }
+      }
+      if (animRef.current.mode === "idle") {
+        applyCamera(getOverviewCamera(bounds, nvw, nvh));
+      }
+    };
+
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      stopMotionLoop();
+      clearTourTimers();
+    };
+  }, [applyCamera, bounds, clearTourTimers, items, stopMotionLoop]);
+
+  // Esc key to zoom back out from focus
+  useEffect(() => {
+    if (suspended) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && focusedIdRef.current !== null) {
+        event.preventDefault();
+        pauseTour();
+        zoomOutToOverview(1150);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pauseTour, suspended, zoomOutToOverview]);
+
+  // Auto Tour choreography loop
+  useEffect(() => {
+    clearTourTimers();
+    if (!autoTour || suspended || items.length === 0) return;
+
+    let cancelled = false;
+    const schedule = (fn: () => void, delayMs: number) => {
+      const id = window.setTimeout(() => {
+        if (!cancelled) fn();
+      }, delayMs);
+      tourTimersRef.current.push(id);
+    };
+
+    const runStop = () => {
+      if (cancelled) return;
+      const stop = items[tourIndexRef.current % items.length];
+      const vw = window.innerWidth || 1440;
+      const vh = window.innerHeight || 900;
+
+      // 1. Pan cleanly to the region surrounding this quote card
+      setFocusedId(null);
+      flyTo(getRegionCamera(stop, bounds, vw, vh), 1400);
+
+      // 2. Brief pause in the region, then zoom-in & focus on the quote card
+      schedule(() => {
+        focusOnItem(stop, 1300);
+
+        // 3. Hold focus with subtle breathing micro-motion, then zoom back out to collage overview
+        schedule(() => {
+          zoomOutToOverview(1250);
+
+          // 4. Linger on collage overview, then pan to the next region
+          schedule(() => {
+            tourIndexRef.current = (tourIndexRef.current + 1) % items.length;
+            runStop();
+          }, 1950);
+        }, 4300);
+      }, 2150);
+    };
+
+    if (focusedIdRef.current !== null) {
+      zoomOutToOverview(1100);
+      schedule(runStop, 1450);
+    } else {
+      schedule(runStop, 850);
+    }
+
+    return () => {
+      cancelled = true;
+      clearTourTimers();
+    };
+  }, [autoTour, bounds, clearTourTimers, flyTo, focusOnItem, items, suspended, zoomOutToOverview]);
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("[data-spatial-hud]")) return;
+
+    const cardEl = target?.closest("[data-card-id]") as HTMLElement | null;
+    const cardId = cardEl?.getAttribute("data-card-id") ?? null;
+
+    animRef.current.mode = "idle";
+    stopMotionLoop();
+
+    dragRef.current = {
+      active: true,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      lastTime: performance.now(),
+      moved: false,
+      vx: 0,
+      vy: 0,
+      cardId,
+    };
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+    const totalDist = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+    if (!drag.moved && totalDist > 4) {
+      drag.moved = true;
+      setIsDragging(true);
+      pauseTour();
+      if (focusedIdRef.current !== null) {
+        setFocusedId(null);
+      }
+    }
+
+    if (drag.moved) {
+      const now = performance.now();
+      const dt = Math.max(4, now - drag.lastTime);
+      const dx = event.clientX - drag.lastX;
+      const dy = event.clientY - drag.lastY;
+
+      const instantVx = dx / dt;
+      const instantVy = dy / dt;
+      drag.vx = drag.vx * 0.45 + instantVx * 0.55;
+      drag.vy = drag.vy * 0.45 + instantVy * 0.55;
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+      drag.lastTime = now;
+
+      const next = clampCameraToBounds({
+        scale: cameraRef.current.scale,
+        x: cameraRef.current.x + dx,
+        y: cameraRef.current.y + dy,
+      });
+      applyCamera(next);
+    }
+  };
+
+  const finishPointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+
+    drag.active = false;
+    setIsDragging(false);
+
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore if pointer capture already released
+    }
+
+    if (drag.moved) {
+      const staleMs = performance.now() - drag.lastTime;
+      if (staleMs < 90 && Math.hypot(drag.vx, drag.vy) > 0.04) {
+        animRef.current = {
+          ...animRef.current,
+          mode: "inertia",
+          vx: Math.max(-2.2, Math.min(2.2, drag.vx)),
+          vy: Math.max(-2.2, Math.min(2.2, drag.vy)),
+          lastFrameTime: performance.now(),
+        };
+        startMotionLoop();
+      }
+      return;
+    }
+
+    // Pure click interaction
+    if (drag.cardId) {
+      pauseTour();
+      const clickedItem = items.find((item) => item.id === drag.cardId);
+      if (!clickedItem) return;
+      if (focusedIdRef.current === clickedItem.id) {
+        zoomOutToOverview(1150);
+      } else {
+        focusOnItem(clickedItem, 1250);
+      }
+      return;
+    }
+
+    if (focusedIdRef.current !== null) {
+      pauseTour();
+      zoomOutToOverview(1150);
+    }
+  };
+
+  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("[data-spatial-hud]")) return;
+
+    pauseTour();
+    animRef.current.mode = "idle";
+    stopMotionLoop();
+
+    if (focusedIdRef.current !== null && !event.ctrlKey) {
+      setFocusedId(null);
+    }
+
+    const cur = cameraRef.current;
+    const vw = window.innerWidth || 1440;
+    const vh = window.innerHeight || 900;
+    const overview = getOverviewCamera(bounds, vw, vh);
+
+    if (event.ctrlKey) {
+      const factor = Math.exp(-event.deltaY * 0.004);
+      const nextScale = Math.max(overview.scale * 0.72, Math.min(2.6, cur.scale * factor));
+      const ratio = nextScale / cur.scale;
+      const next = clampCameraToBounds({
+        scale: nextScale,
+        x: event.clientX - (event.clientX - cur.x) * ratio,
+        y: event.clientY - (event.clientY - cur.y) * ratio,
+      });
+      applyCamera(next);
+      return;
+    }
+
+    const next = clampCameraToBounds({
+      scale: cur.scale,
+      x: cur.x - event.deltaX * 0.9,
+      y: cur.y - event.deltaY * 0.9,
+    });
+    applyCamera(next);
+  };
+
+  const handleToggleAutoTour = () => {
+    if (autoTour) {
+      pauseTour();
+    } else {
+      setAutoTour(true);
+    }
+  };
+
+  const handleResetOverview = () => {
+    pauseTour();
+    zoomOutToOverview(1150);
+  };
+
+  const focusedIndex = focusedId ? items.findIndex((it) => it.id === focusedId) : -1;
+  const focusedItem = focusedIndex >= 0 ? items[focusedIndex] : null;
+
+  return (
+    <div
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishPointer}
+      onPointerCancel={finishPointer}
+      onWheel={handleWheel}
+      className={cn(
+        "fixed inset-0 z-50 h-[100dvh] w-screen touch-none select-none overflow-hidden bg-paper text-ink",
+        isDragging ? "cursor-grabbing" : "cursor-grab",
+      )}
+    >
+      {/* Unified camera-transformed spatial world */}
+      {items.length > 0 ? (
+        <div
+          ref={worldRef}
+          style={{
+            transformOrigin: "0 0",
+            transform: `translate3d(${cameraRef.current.x.toFixed(2)}px, ${cameraRef.current.y.toFixed(2)}px, 0) scale(${cameraRef.current.scale.toFixed(5)})`,
+          }}
+          className="pointer-events-none absolute left-0 top-0 will-change-transform"
+        >
+          {items.map((item) => {
+            const isFocused = focusedId === item.id;
+            return (
+              <div
+                key={item.id}
+                ref={(el) => {
+                  cardRefs.current[item.id] = el;
+                }}
+                data-card-id={item.id}
+                role="button"
+                tabIndex={0}
+                aria-label={
+                  isFocused
+                    ? `退出聚焦：${item.quote.text}`
+                    : `聚焦查看：${item.quote.text}`
+                }
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    pauseTour();
+                    if (focusedIdRef.current === item.id) {
+                      zoomOutToOverview(1150);
+                    } else {
+                      focusOnItem(item, 1250);
+                    }
+                  }
+                }}
+                style={{
+                  left: `${item.x}px`,
+                  top: `${item.y}px`,
+                  width: `${item.width}px`,
+                  height: `${item.height}px`,
+                  zIndex: isFocused ? 999 : item.zIndex,
+                }}
+                className={cn(
+                  "group pointer-events-auto absolute cursor-pointer rounded-[3px] transition-shadow duration-500 ease-out will-change-transform",
+                  isFocused
+                    ? "shadow-[0_36px_84px_-24px_rgba(28,25,23,0.34)] ring-1 ring-ink/[0.12]"
+                    : "shadow-[0_18px_46px_-22px_rgba(28,25,23,0.22)] ring-1 ring-ink/[0.08] hover:shadow-[0_28px_64px_-22px_rgba(28,25,23,0.3)]",
+                )}
+              >
+                <div className="relative h-full w-full overflow-hidden rounded-[3px]">
+                  <div
+                    className={cn(
+                      "h-full w-full transition-transform duration-700 ease-out will-change-transform",
+                      isFocused ? "xj-spatial-breathe" : "group-hover:scale-[1.015]",
+                    )}
+                  >
+                    <QuoteArtwork quote={item.quote} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center px-6 text-center">
+          <p className="font-serif text-[16px] text-ink/70">当前筛选下还没有书摘</p>
+          <button
+            type="button"
+            data-spatial-hud="true"
+            onClick={() => onSwitchView("masonry")}
+            className="mt-4 rounded-[4px] border border-ink/15 px-4 py-2 text-[11px] tracking-[0.06em] text-ink/65 transition-colors hover:border-klein/40 hover:text-klein"
+          >
+            回到画廊视图
+          </button>
+        </div>
+      )}
+
+      {/* Top-left: restrained view switcher */}
+      <div
+        data-spatial-hud="true"
+        className="fixed left-4 top-4 z-40 flex items-center gap-2 sm:left-6 sm:top-6"
+      >
+        <div
+          role="group"
+          aria-label="切换视图"
+          className="inline-flex h-10 items-center gap-[3px] rounded-[4px] border border-ink/10 bg-paper/90 p-1 backdrop-blur-md"
+        >
+          <button
+            type="button"
+            title="画廊视图"
+            aria-label="画廊视图"
+            onClick={() => onSwitchView("masonry")}
+            className="flex h-8 w-8 items-center justify-center rounded-[3px] text-ink/40 transition-colors hover:text-ink"
+          >
+            <GridIcon size={14} />
+          </button>
+          <button
+            type="button"
+            title="大卡片翻阅"
+            aria-label="大卡片翻阅"
+            onClick={() => onSwitchView("carousel")}
+            className="flex h-8 w-8 items-center justify-center rounded-[3px] text-ink/40 transition-colors hover:text-ink"
+          >
+            <CardsIcon size={14} />
+          </button>
+          <button
+            type="button"
+            title="空间拼贴画布"
+            aria-label="空间拼贴画布"
+            aria-pressed="true"
+            className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white text-klein shadow-[0_1px_2px_rgba(28,25,23,0.08)]"
+          >
+            <SpatialCanvasIcon size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* Top-right: restrained yet prominent Auto Tour toggle & Reset */}
+      <div
+        data-spatial-hud="true"
+        className="fixed right-4 top-4 z-40 flex items-center gap-2 sm:right-6 sm:top-6"
+      >
+        <button
+          type="button"
+          onClick={handleResetOverview}
+          title="回到拼贴全景"
+          aria-label="回到拼贴全景"
+          className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-ink/10 bg-paper/90 px-3 text-[11px] tracking-[0.04em] text-ink/65 backdrop-blur-md transition-colors hover:border-ink/25 hover:text-ink"
+        >
+          <RefreshIcon size={13} />
+          <span className="hidden sm:inline">全景</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleAutoTour}
+          aria-pressed={autoTour}
+          className={cn(
+            "flex h-10 items-center gap-2 whitespace-nowrap rounded-[4px] border px-4 text-[11px] tracking-[0.04em] backdrop-blur-md transition-colors",
+            autoTour
+              ? "border-klein/35 bg-klein text-paper shadow-[0_8px_22px_-10px_rgba(29,53,135,0.65)] hover:bg-klein-deep"
+              : "border-ink/15 bg-paper/92 text-ink/80 hover:border-klein/40 hover:text-klein",
+          )}
+        >
+          {autoTour ? <PauseIcon size={12} /> : <PlayIcon size={12} />}
+          <span>自动导览</span>
+          <span className={cn("text-[10px]", autoTour ? "text-paper/75" : "text-ink/40")}>
+            {autoTour ? "进行中" : "已暂停"}
+          </span>
+        </button>
+
+        {onLock && (
+          <button
+            type="button"
+            onClick={onLock}
+            title="锁定并退出"
+            aria-label="锁定并退出"
+            className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-ink/10 bg-paper/90 text-ink/45 backdrop-blur-md transition-colors hover:border-ink/25 hover:text-ink"
+          >
+            <LockIcon size={13} />
+          </button>
+        )}
+      </div>
+
+      {/* Bottom editorial metadata / gentle guidance */}
+      <div
+        data-spatial-hud="true"
+        className="pointer-events-none fixed bottom-4 left-4 right-4 z-40 flex flex-wrap items-end justify-between gap-3 sm:bottom-6 sm:left-6 sm:right-6"
+      >
+        <div className="min-w-0">
+          {focusedItem ? (
+            <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-[11.5px] tracking-[0.04em] text-ink/75">
+              <span className="font-display text-[12px] tracking-[0.12em] text-ink/50 tabular-nums">
+                {String(focusedIndex + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
+              </span>
+              <span aria-hidden="true" className="text-ink/25">
+                ·
+              </span>
+              <span className="max-w-[220px] truncate font-serif font-medium text-ink sm:max-w-[340px]">
+                {focusedItem.quote.source || "一句私藏"}
+              </span>
+              <span aria-hidden="true" className="text-ink/25">
+                ·
+              </span>
+              <span className="text-ink/55"># {focusedItem.quote.tag}</span>
+              {onStar && (
+                <button
+                  type="button"
+                  aria-label={focusedItem.quote.favorite ? "取消星标" : "加入星标"}
+                  onClick={() => onStar(focusedItem.quote)}
+                  className={cn(
+                    "ml-1 inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/85 backdrop-blur-sm transition-colors",
+                    focusedItem.quote.favorite
+                      ? "border-klein/35 text-klein"
+                      : "text-ink/45 hover:border-klein/35 hover:text-klein",
+                  )}
+                >
+                  <StarIcon size={12} filled={focusedItem.quote.favorite} />
+                </button>
+              )}
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={() => onEdit(focusedItem.quote)}
+                  className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-ink/12 bg-paper/85 px-2.5 text-[10.5px] tracking-[0.04em] text-ink/70 backdrop-blur-sm transition-colors hover:border-klein/35 hover:text-klein"
+                >
+                  编辑
+                  <ArrowUpRightIcon size={10} />
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="text-[11px] tracking-[0.04em] text-ink/45">
+              拖拽画布自由漫游 · 单击书摘放大聚焦 · Esc 返回全景
+            </p>
+          )}
+        </div>
+
+        {focusedItem && (
+          <p className="hidden text-[10.5px] tracking-[0.05em] text-ink/40 sm:block">
+            再次点击或按 Esc 返回拼贴全景
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

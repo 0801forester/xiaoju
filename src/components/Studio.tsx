@@ -11,10 +11,15 @@ import {
 } from "react";
 import { toPng } from "html-to-image";
 import {
+  ASPECT_RATIOS,
   BACKGROUNDS,
   BG_ART_EFFECTS,
   BRUSHES,
   FONT_FAMILIES,
+  GRADIENT_PALETTES,
+  GRADIENT_TYPES,
+  resolveAspectCss,
+  SOLID_COLOR_PRESETS,
   TAGS,
   TEXT_COLOR_PRESETS,
   type BrushKind,
@@ -415,7 +420,12 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
       const dataUrl = await toPng(previewRef.current, {
         pixelRatio: 3,
         cacheBust: true,
-        backgroundColor: draft.background === "klein" ? "#1D3587" : "#FAF9F6",
+        backgroundColor:
+          draft.background === "klein"
+            ? "#1D3587"
+            : draft.background === "solid"
+              ? draft.bgColor1 || "#FAF9F6"
+              : "#FAF9F6",
       });
       const link = document.createElement("a");
       const name = draft.text.trim().slice(0, 12) || "未命名的一句";
@@ -423,8 +433,7 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
       link.href = dataUrl;
       link.click();
       onToast("高清剧照已导出 · 3× PNG");
-    } catch (error) {
-      console.error(error);
+    } catch {
       onToast("导出没有成功（外链图可能限制跨域，可本地上传或截图保存）");
     } finally {
       setExporting(false);
@@ -544,11 +553,18 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
             <div className="flex flex-1 flex-col items-center justify-center px-5 pb-5 sm:px-8 sm:pb-7">
               <div
                 className={cn(
-                  "relative w-full max-w-[292px] overflow-hidden rounded-[4px] shadow-[0_22px_50px_-26px_rgba(28,25,23,0.55)] ring-1 ring-ink/[0.07] sm:max-w-[352px] lg:max-w-[368px] xl:max-w-[390px]",
+                  "relative w-full overflow-hidden rounded-[4px] shadow-[0_22px_50px_-26px_rgba(28,25,23,0.55)] ring-1 ring-ink/[0.07] transition-all duration-200",
+                  draft.aspectRatio === "9:16"
+                    ? "max-w-[230px] sm:max-w-[258px] xl:max-w-[274px]"
+                    : draft.aspectRatio === "16:9" || draft.aspectRatio === "3:2"
+                      ? "max-w-[340px] sm:max-w-[440px] lg:max-w-[460px] xl:max-w-[490px]"
+                      : draft.aspectRatio === "1:1"
+                        ? "max-w-[300px] sm:max-w-[370px] xl:max-w-[395px]"
+                        : "max-w-[292px] sm:max-w-[352px] lg:max-w-[368px] xl:max-w-[390px]",
                   dragging && "ring-1 ring-klein/50",
                   dropActive && "ring-2 ring-klein",
                 )}
-                style={{ aspectRatio: "4 / 5" }}
+                style={{ aspectRatio: resolveAspectCss(draft) }}
               >
                 <QuoteArtwork
                   ref={previewRef}
@@ -568,14 +584,16 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                   </div>
                 )}
               </div>
-              <div className="mt-4 flex w-full max-w-[390px] items-center justify-between px-0.5 text-[8.5px] tracking-[0.08em] text-ink/35">
-                <span>POSTER · 4:5</span>
+              <div className="mt-4 flex w-full max-w-[440px] items-center justify-between px-0.5 text-[8.5px] tracking-[0.08em] text-ink/35">
+                <span>POSTER · {draft.aspectRatio ?? "4:5"}</span>
                 <span>
                   {backgroundIsKlein
                     ? "克莱因印 · 特种纸"
                     : draft.background === "custom"
                       ? "自定义底片 · 特调"
-                      : "小句 · 私人收藏"}
+                      : draft.background === "solid"
+                        ? "纯色卡纸 · 定制"
+                        : "小句 · 私人收藏"}
                 </span>
                 <span>XI AO JU</span>
               </div>
@@ -671,9 +689,43 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                       </div>
                     </div>
 
+                    <div className="border-t border-ink/[0.08] pt-4">
+                      <SectionLabel index="03" title="书摘画幅比例" en="Ratio" />
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {ASPECT_RATIOS.map((ratio) => {
+                          const active = (draft.aspectRatio ?? "4:5") === ratio.id;
+                          return (
+                            <button
+                              key={ratio.id}
+                              type="button"
+                              onClick={() => patch({ aspectRatio: ratio.id })}
+                              className={cn(
+                                "flex items-center justify-between rounded-[4px] border px-2.5 py-2 text-left transition-colors",
+                                active
+                                  ? "border-klein bg-klein text-paper"
+                                  : "border-ink/12 text-ink/60 hover:border-ink/28 hover:text-ink",
+                              )}
+                            >
+                              <span className="font-display text-[11px] font-medium tracking-[0.06em] tabular-nums">
+                                {ratio.label}
+                              </span>
+                              <span
+                                className={cn(
+                                  "text-[9px] tracking-[0.02em]",
+                                  active ? "text-paper/75" : "text-ink/35",
+                                )}
+                              >
+                                {ratio.desc}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
                     {draft.background === "paper" && (
                       <div className="border-t border-ink/[0.08] pt-4">
-                        <SectionLabel index="03" title="棉纸插画" en="Botany" />
+                        <SectionLabel index="04" title="棉纸插画" en="Botany" />
                         <div className="grid grid-cols-2 gap-2">
                           {(
                             [
@@ -704,8 +756,8 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                 {tab === "background" && (
                   <>
                     <div>
-                      <SectionLabel index="03" title="纸张背景" en="Paper" />
-                      <div className="grid grid-cols-5 gap-2">
+                      <SectionLabel index="03" title="纸张与底色" en="Paper & Color" />
+                      <div className="grid grid-cols-3 gap-2">
                         {BACKGROUNDS.map((background) => {
                           const selected = draft.background === background.id;
                           return (
@@ -716,6 +768,14 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                                 patch({
                                   background: background.id,
                                   paperArt: draft.paperArt ?? "plant",
+                                  bgColor1:
+                                    background.id === "solid" && !draft.bgColor1
+                                      ? "#ECE8DF"
+                                      : draft.bgColor1 || "#F5BEC9",
+                                  bgColor2: draft.bgColor2 || "#BACDEB",
+                                  bgColor3: draft.bgColor3 || "#F3E4C9",
+                                  bgGradientType: draft.bgGradientType ?? "diffused",
+                                  bgGradientAngle: draft.bgGradientAngle ?? 135,
                                 })
                               }
                               title={background.en}
@@ -723,7 +783,7 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                             >
                               <span
                                 className={cn(
-                                  "relative flex h-[44px] w-full items-center justify-center overflow-hidden rounded-[4px] border transition-colors",
+                                  "relative flex h-[40px] w-full items-center justify-center overflow-hidden rounded-[4px] border transition-colors",
                                   selected
                                     ? "border-klein ring-1 ring-klein/25"
                                     : "border-ink/12 group-hover/background:border-ink/30",
@@ -731,12 +791,14 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                                 style={{
                                   background:
                                     background.id === "custom" && draft.customBgUrl
-                                      ? `url("${draft.customBgUrl}") center/cover`
-                                      : background.swatch,
+                                      ? `url("${draft.customBgUrl}") center/cover, ${background.swatch}`
+                                      : background.id === "solid" && draft.bgColor1
+                                        ? draft.bgColor1
+                                        : background.swatch,
                                 }}
                               >
                                 {background.id === "custom" && !draft.customBgUrl && (
-                                  <ImageIcon size={15} className="text-ink/40" />
+                                  <ImageIcon size={14} className="text-ink/40" />
                                 )}
                                 {selected && (
                                   <span className="absolute right-1 top-1 flex h-[12px] w-[12px] items-center justify-center rounded-[2px] bg-klein text-paper">
@@ -746,8 +808,8 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                               </span>
                               <span
                                 className={cn(
-                                  "mt-[5px] block truncate text-[9px] tracking-[0.02em]",
-                                  selected ? "text-klein" : "text-ink/48",
+                                  "mt-[5px] block truncate text-[9.5px] tracking-[0.02em]",
+                                  selected ? "text-klein" : "text-ink/55",
                                 )}
                               >
                                 {background.label}
@@ -757,6 +819,165 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                         })}
                       </div>
                     </div>
+
+                    {/* Solid custom color controls */}
+                    {draft.background === "solid" && (
+                      <div className="rounded-[4px] border border-ink/[0.08] bg-stone-warm/45 p-3.5">
+                        <div className="mb-2.5 flex items-center justify-between">
+                          <span className="text-[10.5px] tracking-[0.06em] text-ink/70">
+                            自定义纯色背景
+                          </span>
+                          <span className="font-display text-[10px] uppercase tracking-[0.08em] text-ink/45">
+                            {draft.bgColor1 || "#FAF9F6"}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {SOLID_COLOR_PRESETS.map((preset) => {
+                            const active = (draft.bgColor1 || "#FAF9F6").toUpperCase() === preset.color;
+                            return (
+                              <button
+                                key={preset.color}
+                                type="button"
+                                onClick={() => patch({ bgColor1: preset.color })}
+                                title={preset.label}
+                                className={cn(
+                                  "flex items-center gap-1.5 rounded-[4px] border px-2 py-1 text-[9.5px] transition-colors",
+                                  active
+                                    ? "border-klein bg-white text-klein"
+                                    : "border-ink/12 bg-paper/70 text-ink/58 hover:border-ink/28",
+                                )}
+                              >
+                                <span
+                                  className="h-3 w-3 rounded-[2px] border border-ink/15"
+                                  style={{ backgroundColor: preset.color }}
+                                />
+                                {preset.label}
+                              </button>
+                            );
+                          })}
+                          <label className="flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper px-2.5 py-1 text-[9.5px] text-ink/65 hover:border-klein/40">
+                            <input
+                              type="color"
+                              value={draft.bgColor1 || "#FAF9F6"}
+                              onChange={(event) => patch({ bgColor1: event.target.value })}
+                              className="h-3.5 w-3.5 cursor-pointer border-0 bg-transparent p-0"
+                            />
+                            自由取色
+                          </label>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 5 Gradient types & palette controls */}
+                    {draft.background === "gradient" && (
+                      <div className="space-y-3.5 rounded-[4px] border border-ink/[0.08] bg-stone-warm/45 p-3.5">
+                        <div>
+                          <p className="mb-2 text-[10px] tracking-[0.06em] text-ink/65">
+                            渐变类型（5 种）
+                          </p>
+                          <div className="grid grid-cols-5 gap-1">
+                            {GRADIENT_TYPES.map((item) => {
+                              const active = (draft.bgGradientType ?? "diffused") === item.id;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => patch({ bgGradientType: item.id })}
+                                  className={cn(
+                                    "rounded-[4px] border px-1 py-1.5 text-center transition-colors",
+                                    active
+                                      ? "border-klein bg-klein text-paper"
+                                      : "border-ink/12 bg-paper/70 text-ink/58 hover:border-ink/25",
+                                  )}
+                                >
+                                  <span className="block text-[9.5px] tracking-[0.02em]">
+                                    {item.label}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "mt-0.5 block text-[6.5px] uppercase tracking-[0.1em]",
+                                      active ? "text-paper/70" : "text-ink/28",
+                                    )}
+                                  >
+                                    {item.en}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div>
+                          <p className="mb-1.5 text-[10px] tracking-[0.06em] text-ink/55">
+                            配色灵感
+                          </p>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {GRADIENT_PALETTES.map((pal) => (
+                              <button
+                                key={pal.name}
+                                type="button"
+                                onClick={() =>
+                                  patch({
+                                    bgColor1: pal.c1,
+                                    bgColor2: pal.c2,
+                                    bgColor3: pal.c3,
+                                  })
+                                }
+                                className="flex items-center gap-1.5 rounded-[4px] border border-ink/12 bg-paper/80 px-2 py-1 text-[9px] text-ink/65 transition-colors hover:border-klein/45"
+                              >
+                                <span
+                                  className="h-3 w-3 shrink-0 rounded-[2px] border border-ink/10"
+                                  style={{
+                                    background: `linear-gradient(135deg, ${pal.c1}, ${pal.c2}, ${pal.c3})`,
+                                  }}
+                                />
+                                <span className="truncate">{pal.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          {(
+                            [
+                              { key: "bgColor1", label: "主色 1", fallback: "#F5BEC9" },
+                              { key: "bgColor2", label: "主色 2", fallback: "#BACDEB" },
+                              { key: "bgColor3", label: "底色 3", fallback: "#F3E4C9" },
+                            ] as const
+                          ).map((slot) => {
+                            const val = draft[slot.key] || slot.fallback;
+                            return (
+                              <label
+                                key={slot.key}
+                                className="flex cursor-pointer items-center justify-between rounded-[4px] border border-ink/12 bg-paper px-2 py-1.5 text-[9.5px] text-ink/65 hover:border-klein/40"
+                              >
+                                <span>{slot.label}</span>
+                                <input
+                                  type="color"
+                                  value={val}
+                                  onChange={(event) => patch({ [slot.key]: event.target.value })}
+                                  className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                                />
+                              </label>
+                            );
+                          })}
+                        </div>
+
+                        {(draft.bgGradientType === "linear" ||
+                          draft.bgGradientType === "conic" ||
+                          draft.bgGradientType === "horizon") && (
+                          <Slider
+                            id="bg-grad-angle"
+                            label="渐变角度"
+                            value={draft.bgGradientAngle ?? 135}
+                            min={0}
+                            max={360}
+                            display={`${draft.bgGradientAngle ?? 135}°`}
+                            onChange={(bgGradientAngle) => patch({ bgGradientAngle })}
+                          />
+                        )}
+                      </div>
+                    )}
 
                     {/* Custom photo uploader: click, drag, paste image, or paste URL */}
                     <div className="rounded-[4px] border border-ink/[0.08] bg-stone-warm/45 p-3.5">

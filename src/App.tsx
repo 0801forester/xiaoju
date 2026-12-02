@@ -3,20 +3,23 @@ import Sidebar from "./components/Sidebar";
 import GalleryWall from "./components/GalleryWall";
 import QuoteLightbox from "./components/QuoteLightbox";
 import QuoteArtwork from "./components/QuoteArtwork";
+import SpatialCanvas from "./components/SpatialCanvas";
 import Studio from "./components/Studio";
+import { PasscodeGate, PasscodeModal } from "./components/PasscodeGate";
 import {
   ArrowUpIcon,
   ArrowUpRightIcon,
   BookmarkIcon,
   CardsIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   CloseIcon,
   GridIcon,
+  KeyIcon,
+  LockIcon,
   PlusIcon,
   QuoteMarkIcon,
   SearchIcon,
   ShuffleIcon,
+  SpatialCanvasIcon,
   SparkIcon,
   StarIcon,
 } from "./components/icons";
@@ -25,6 +28,7 @@ import {
   createBlankQuote,
   NAV_ITEMS,
   PRESET_QUOTES,
+  resolveAspectCss,
   TAGS,
   type NavId,
   type Quote,
@@ -32,6 +36,7 @@ import {
 } from "./data/quotes";
 import { cn } from "./utils/cn";
 import { formatCalendarInfo, useLiveDate } from "./utils/date";
+import { clearUnlockState, loadUnlockState } from "./utils/passcode";
 
 const STORAGE_KEY = "xiaoju.quotes.v2";
 
@@ -55,14 +60,32 @@ function loadQuotes(): Quote[] {
 }
 
 export default function App() {
+  const [unlocked, setUnlocked] = useState<boolean>(() => loadUnlockState());
+
+  if (!unlocked) {
+    return <PasscodeGate onUnlock={() => setUnlocked(true)} />;
+  }
+
+  return (
+    <UnlockedApp
+      onLock={() => {
+        clearUnlockState();
+        setUnlocked(false);
+      }}
+    />
+  );
+}
+
+function UnlockedApp({ onLock }: { onLock: () => void }) {
   const [quotes, setQuotes] = useState<Quote[]>(loadQuotes);
   const [activeNav, setActiveNav] = useState<NavId>("all");
   const [activeTag, setActiveTag] = useState<QuoteTag | null>(null);
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<"masonry" | "carousel">("masonry");
+  const [view, setView] = useState<"masonry" | "carousel" | "spatial">("masonry");
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [studio, setStudio] = useState<{ quote: Quote; editing: boolean; key: number } | null>(null);
+  const [passcodeOpen, setPasscodeOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; id: number } | null>(null);
 
   const now = useLiveDate();
@@ -70,6 +93,7 @@ export default function App() {
 
   const desktopSearchRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
+  const activeThumbRef = useRef<HTMLButtonElement>(null);
   const toastTimer = useRef<number | null>(null);
 
   const notify = useCallback((message: string) => {
@@ -156,10 +180,15 @@ export default function App() {
     return () => window.removeEventListener("keydown", onArrow);
   }, [view, studio, visible.length]);
 
-  const gotoPage = (direction: number) => {
-    if (!visible.length) return;
-    setCarouselIndex((index) => (index + direction + visible.length) % visible.length);
-  };
+  useEffect(() => {
+    if (view === "carousel" && activeThumbRef.current) {
+      activeThumbRef.current.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
+  }, [view, currentIndex]);
 
   const handleNavigate = (id: NavId) => {
     if (id === "random") {
@@ -241,7 +270,18 @@ export default function App() {
           : "句集还在等第一句话。";
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <>
+      {view === "spatial" ? (
+        <SpatialCanvas
+          quotes={visible}
+          onSwitchView={(nextView) => setView(nextView)}
+          onEdit={openStudio}
+          onStar={handleStar}
+          onLock={onLock}
+          suspended={Boolean(studio || viewingId || passcodeOpen)}
+        />
+      ) : (
+        <div className="min-h-screen bg-paper text-ink">
       <Sidebar
         active={activeNav}
         counts={counts}
@@ -264,6 +304,24 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="修改密码"
+              title="修改密码"
+              onClick={() => setPasscodeOpen(true)}
+              className="flex h-[30px] w-[30px] items-center justify-center rounded-[4px] border border-ink/12 text-ink/45 transition-colors hover:text-klein"
+            >
+              <KeyIcon size={13} />
+            </button>
+            <button
+              type="button"
+              aria-label="锁定并退出"
+              title="锁定并退出"
+              onClick={onLock}
+              className="flex h-[30px] w-[30px] items-center justify-center rounded-[4px] border border-ink/12 text-ink/45 transition-colors hover:text-klein"
+            >
+              <LockIcon size={13} />
+            </button>
             <button
               type="button"
               aria-label="我的星标"
@@ -369,6 +427,25 @@ export default function App() {
                 className="flex h-[34px] w-[34px] items-center justify-center rounded-[4px] border border-ink/10 bg-white/40 text-ink/45 transition-colors hover:border-ink/20 hover:text-klein"
               >
                 <ShuffleIcon size={14} />
+              </button>
+              <button
+                type="button"
+                title="修改访问密码"
+                aria-label="修改访问密码"
+                onClick={() => setPasscodeOpen(true)}
+                className="flex h-[34px] w-[34px] items-center justify-center rounded-[4px] border border-ink/10 bg-white/40 text-ink/40 transition-colors hover:border-ink/20 hover:text-klein"
+              >
+                <KeyIcon size={13} />
+              </button>
+              <button
+                type="button"
+                title="锁定并退出"
+                aria-label="锁定并退出"
+                onClick={onLock}
+                className="flex h-[34px] items-center gap-1 rounded-[4px] border border-ink/10 bg-white/40 px-2.5 text-[10px] tracking-[0.04em] text-ink/45 transition-colors hover:border-ink/20 hover:text-ink"
+              >
+                <LockIcon size={12} />
+                <span className="hidden xl:inline">锁定</span>
               </button>
               <div className="ml-1 flex h-[34px] w-[34px] items-center justify-center rounded-[4px] bg-klein/95 font-serif text-[13px] text-paper shadow-[0_5px_12px_-8px_rgba(29,53,135,0.8)]">
                 句
@@ -529,37 +606,53 @@ export default function App() {
             </div>
 
             <div className="flex items-center justify-between gap-3 md:justify-end">
-              <span className="hidden text-[9px] tracking-[0.08em] text-ink/30 lg:inline">
+              <span className="text-[9px] tracking-[0.08em] text-ink/30">
                 {String(visible.length).padStart(2, "0")} 句 · 最近收藏
               </span>
-              <div className="grid w-full grid-cols-2 gap-[3px] rounded-[4px] border border-ink/10 bg-stone-warm/70 p-[3px] md:flex md:w-auto">
+              <div
+                role="group"
+                aria-label="切换视图"
+                className="inline-flex items-center gap-[2px] rounded-[4px] border border-ink/10 bg-stone-warm/70 p-[3px]"
+              >
                 <button
                   type="button"
+                  title="画廊视图"
+                  aria-label="画廊视图"
                   aria-pressed={view === "masonry"}
                   onClick={() => setView("masonry")}
                   className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-[4px] px-2.5 py-[6px] text-[9.5px] tracking-[0.03em] transition-colors sm:text-[10px]",
+                    "flex h-[28px] w-[32px] items-center justify-center rounded-[3px] transition-colors",
                     view === "masonry"
                       ? "bg-paper text-klein shadow-[0_1px_2px_rgba(28,25,23,0.08)]"
-                      : "text-ink/40 hover:text-ink/70",
+                      : "text-ink/40 hover:text-ink/75",
                   )}
                 >
-                  <GridIcon size={12} />
-                  画廊灵感墙
+                  <GridIcon size={14} />
                 </button>
                 <button
                   type="button"
+                  title="大卡片翻阅"
+                  aria-label="大卡片翻阅"
                   aria-pressed={view === "carousel"}
                   onClick={() => setView("carousel")}
                   className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-[4px] px-2.5 py-[6px] text-[9.5px] tracking-[0.03em] transition-colors sm:text-[10px]",
+                    "flex h-[28px] w-[32px] items-center justify-center rounded-[3px] transition-colors",
                     view === "carousel"
                       ? "bg-paper text-klein shadow-[0_1px_2px_rgba(28,25,23,0.08)]"
-                      : "text-ink/40 hover:text-ink/70",
+                      : "text-ink/40 hover:text-ink/75",
                   )}
                 >
-                  <CardsIcon size={12} />
-                  大卡片左右翻阅
+                  <CardsIcon size={14} />
+                </button>
+                <button
+                  type="button"
+                  title="空间拼贴画布"
+                  aria-label="空间拼贴画布"
+                  aria-pressed={false}
+                  onClick={() => setView("spatial")}
+                  className="flex h-[28px] w-[32px] items-center justify-center rounded-[3px] text-ink/40 transition-colors hover:text-ink/75"
+                >
+                  <SpatialCanvasIcon size={14} />
                 </button>
               </div>
             </div>
@@ -641,73 +734,95 @@ export default function App() {
                 </div>
 
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_330px]">
-                  <div className="relative flex min-h-[430px] items-center justify-center overflow-hidden rounded-[4px] border border-ink/[0.08] bg-stone-warm/55 px-12 py-8 sm:px-16 sm:py-10">
+                  <div className="relative flex min-h-[460px] flex-col items-center justify-between gap-5 overflow-hidden rounded-[4px] border border-ink/[0.08] bg-stone-warm/55 px-5 pb-4 pt-7 sm:px-8 sm:pb-5 sm:pt-9">
                     <div className="pointer-events-none absolute inset-0 opacity-[0.55] xj-preview-grid" />
-                    <div
-                      key={currentQuote.id}
-                      className="relative w-full max-w-[400px] xj-anim-slide"
-                      style={{ aspectRatio: "4 / 5" }}
-                    >
+                    <div className="relative z-10 flex w-full flex-1 items-center justify-center">
                       <div
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`打开「${currentQuote.text}」的句子工作室`}
-                        onClick={() => openStudio(currentQuote)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            openStudio(currentQuote);
-                          }
-                        }}
-                        className="group h-full w-full overflow-hidden rounded-[4px] shadow-[0_24px_60px_-30px_rgba(28,25,23,0.5)] ring-1 ring-ink/[0.07]"
+                        key={currentQuote.id}
+                        className={cn(
+                          "relative w-full xj-anim-slide",
+                          currentQuote.aspectRatio === "9:16"
+                            ? "max-w-[250px] sm:max-w-[280px]"
+                            : currentQuote.aspectRatio === "16:9" ||
+                                currentQuote.aspectRatio === "3:2"
+                              ? "max-w-[440px] sm:max-w-[520px]"
+                              : currentQuote.aspectRatio === "1:1"
+                                ? "max-w-[350px] sm:max-w-[390px]"
+                                : "max-w-[360px] sm:max-w-[400px]",
+                        )}
+                        style={{ aspectRatio: resolveAspectCss(currentQuote) }}
                       >
-                        <QuoteArtwork quote={currentQuote} />
-                        <div className="absolute right-[5%] top-[4.5%] z-40 flex items-center gap-1.5">
-                          <span className="rounded-[4px] border border-white/35 bg-paper/85 px-2 py-1 text-[9px] tracking-[0.05em] text-ink/60 backdrop-blur-sm">
-                            # {currentQuote.tag}
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`打开「${currentQuote.text}」的句子工作室`}
+                          onClick={() => openStudio(currentQuote)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              openStudio(currentQuote);
+                            }
+                          }}
+                          className="group h-full w-full overflow-hidden rounded-[4px] shadow-[0_24px_60px_-30px_rgba(28,25,23,0.5)] ring-1 ring-ink/[0.07]"
+                        >
+                          <QuoteArtwork quote={currentQuote} />
+                          <div className="absolute right-[5%] top-[4.5%] z-40 flex items-center gap-1.5">
+                            <span className="rounded-[4px] border border-white/35 bg-paper/85 px-2 py-1 text-[9px] tracking-[0.05em] text-ink/60 backdrop-blur-sm">
+                              # {currentQuote.tag}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={currentQuote.favorite ? "取消星标" : "加入星标"}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleStar(currentQuote);
+                              }}
+                              className={cn(
+                                "flex h-[26px] w-[26px] items-center justify-center rounded-[4px] border border-white/35 backdrop-blur-sm transition-colors",
+                                currentQuote.favorite
+                                  ? "bg-paper/90 text-klein"
+                                  : "bg-paper/80 text-ink/40 hover:text-klein",
+                              )}
+                            >
+                              <StarIcon size={12} filled={currentQuote.favorite} />
+                            </button>
+                          </div>
+                          <span className="pointer-events-none absolute bottom-[17%] right-[5%] z-40 inline-flex translate-y-1 items-center gap-1 rounded-[4px] bg-paper/90 px-2 py-[5px] text-[8.5px] tracking-[0.06em] text-ink/60 opacity-0 backdrop-blur-sm transition-all group-hover:translate-y-0 group-hover:opacity-100">
+                            打开编辑
+                            <ArrowUpRightIcon size={9} />
                           </span>
-                          <button
-                            type="button"
-                            aria-label={currentQuote.favorite ? "取消星标" : "加入星标"}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              handleStar(currentQuote);
-                            }}
-                            className={cn(
-                              "flex h-[26px] w-[26px] items-center justify-center rounded-[4px] border border-white/35 backdrop-blur-sm transition-colors",
-                              currentQuote.favorite
-                                ? "bg-paper/90 text-klein"
-                                : "bg-paper/80 text-ink/40 hover:text-klein",
-                            )}
-                          >
-                            <StarIcon size={12} filled={currentQuote.favorite} />
-                          </button>
                         </div>
-                        <span className="pointer-events-none absolute bottom-[17%] right-[5%] z-40 inline-flex translate-y-1 items-center gap-1 rounded-[4px] bg-paper/90 px-2 py-[5px] text-[8.5px] tracking-[0.06em] text-ink/60 opacity-0 backdrop-blur-sm transition-all group-hover:translate-y-0 group-hover:opacity-100">
-                          打开编辑
-                          <ArrowUpRightIcon size={9} />
-                        </span>
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      aria-label="上一句"
-                      onClick={() => gotoPage(-1)}
-                      disabled={visible.length < 2}
-                      className="absolute left-2 top-1/2 z-40 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/90 text-ink/50 backdrop-blur-sm transition-colors hover:border-klein/40 hover:text-klein disabled:cursor-not-allowed disabled:opacity-30 sm:left-4"
-                    >
-                      <ChevronLeftIcon size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="下一句"
-                      onClick={() => gotoPage(1)}
-                      disabled={visible.length < 2}
-                      className="absolute right-2 top-1/2 z-40 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/90 text-ink/50 backdrop-blur-sm transition-colors hover:border-klein/40 hover:text-klein disabled:cursor-not-allowed disabled:opacity-30 sm:right-4"
-                    >
-                      <ChevronRightIcon size={14} />
-                    </button>
+                    <div className="relative z-10 w-full border-t border-ink/[0.07] pt-3">
+                      <div className="no-scrollbar w-full overflow-x-auto px-1 py-1.5">
+                        <div className="mx-auto flex w-max items-center gap-2.5">
+                          {visible.map((quote, index) => {
+                            const active = index === currentIndex;
+                            return (
+                              <button
+                                key={quote.id}
+                                ref={active ? activeThumbRef : null}
+                                type="button"
+                                aria-label={`预览第 ${index + 1} 句：${quote.text.slice(0, 12)}`}
+                                aria-current={active ? "true" : undefined}
+                                onClick={() => setCarouselIndex(index)}
+                                style={{ aspectRatio: resolveAspectCss(quote) }}
+                                className={cn(
+                                  "relative h-[54px] shrink-0 overflow-hidden rounded-[3px] transition-all duration-200 sm:h-[62px]",
+                                  active
+                                    ? "scale-[1.04] opacity-100 ring-2 ring-klein ring-offset-2 ring-offset-stone-warm/80 shadow-[0_8px_18px_-8px_rgba(29,53,135,0.55)]"
+                                    : "opacity-60 ring-1 ring-ink/15 hover:scale-[1.02] hover:opacity-95",
+                                )}
+                              >
+                                <QuoteArtwork quote={quote} compact />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <aside className="flex flex-col justify-between rounded-[4px] border border-ink/[0.08] bg-white/25 px-5 py-5 sm:px-6">
@@ -840,6 +955,8 @@ export default function App() {
         <PlusIcon size={13} />
         记一句
       </button>
+    </div>
+      )}
 
       {toast && (
         <div
@@ -878,6 +995,13 @@ export default function App() {
           onToast={notify}
         />
       )}
-    </div>
+
+      {passcodeOpen && (
+        <PasscodeModal
+          onClose={() => setPasscodeOpen(false)}
+          onSuccess={(message) => notify(message)}
+        />
+      )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Quote } from "../data/quotes";
+import { resolveAspectCss, type Quote } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
 import { ArrowUpRightIcon, EyeIcon, StarIcon } from "./icons";
 import { cn } from "../utils/cn";
@@ -10,15 +10,6 @@ interface GalleryWallProps {
   onEdit: (quote: Quote) => void;
   onStar: (quote: Quote) => void;
 }
-
-const ASPECTS: Record<string, string> = {
-  bionic: "4 / 5",
-  river: "4 / 4.8",
-  sunrain: "5 / 4",
-  truth: "4 / 5",
-  moon: "1 / 1.05",
-  sugar: "1 / 1.02",
-};
 
 function shortLabel(quote: Quote): string {
   const clean = quote.text.replace(/[，。！？、；：“”‘’\s]/g, "").trim();
@@ -221,7 +212,13 @@ export default function GalleryWall({
           {subMode === "gallery" ? (
             <div className="flex flex-col items-center gap-10 py-2 sm:gap-14 sm:py-4">
               {quotes.map((quote, idx) => {
-                const aspect = ASPECTS[quote.id] ?? "4 / 5";
+                const aspect = resolveAspectCss(quote);
+                const maxWClass =
+                  quote.aspectRatio === "9:16"
+                    ? "max-w-[320px] sm:max-w-[360px]"
+                    : quote.aspectRatio === "16:9" || quote.aspectRatio === "3:2"
+                      ? "max-w-[520px] sm:max-w-[600px]"
+                      : "max-w-[460px] sm:max-w-[520px]";
                 const factor = scrollFactors[idx] ?? 0.88;
                 const isHovered = hoveredId === quote.id;
                 const isFocused = idx === activeIndex;
@@ -246,7 +243,10 @@ export default function GalleryWall({
                     style={{ perspective: "1100px" }}
                   >
                     <div
-                      className="relative w-full max-w-[460px] transition-[transform,opacity] duration-300 ease-out will-change-transform sm:max-w-[520px]"
+                      className={cn(
+                        "relative w-full transition-[transform,opacity] duration-300 ease-out will-change-transform",
+                        maxWClass,
+                      )}
                       style={{
                         transform: `translate3d(${parallaxX.toFixed(1)}px, ${parallaxY.toFixed(
                           1,

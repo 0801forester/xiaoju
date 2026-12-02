@@ -12,6 +12,7 @@ interface QuoteArtworkProps {
   editable?: boolean;
   dragging?: boolean;
   exporting?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
@@ -98,36 +99,116 @@ function HillsArt({ className }: { className?: string }) {
   );
 }
 
-function GradientBackdrop() {
+function hexLuminance(hex: string): number {
+  const clean = hex.replace("#", "").trim();
+  if (clean.length !== 6) return 220;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return 220;
+  return (r * 299 + g * 587 + b * 114) / 1000;
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "").trim();
+  if (clean.length !== 6) return `rgba(245, 190, 201, ${alpha})`;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
+    return `rgba(245, 190, 201, ${alpha})`;
+  }
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function GradientBackdrop({ quote }: { quote: Quote }) {
+  const type = quote.bgGradientType ?? "diffused";
+  const c1 = quote.bgColor1 || "#F5BEC9";
+  const c2 = quote.bgColor2 || "#BACDEB";
+  const c3 = quote.bgColor3 || "#F3E4C9";
+  const angle = quote.bgGradientAngle ?? 135;
+
+  if (type === "linear") {
+    return (
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `linear-gradient(${angle}deg, ${c1} 0%, ${c2} 52%, ${c3} 100%)`,
+        }}
+      />
+    );
+  }
+
+  if (type === "radial") {
+    return (
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `radial-gradient(circle at 50% 44%, ${c1} 0%, ${c2} 54%, ${c3} 100%)`,
+        }}
+      />
+    );
+  }
+
+  if (type === "conic") {
+    return (
+      <>
+        <div
+          className="absolute -inset-6 blur-xl"
+          style={{
+            background: `conic-gradient(from ${angle}deg at 50% 48%, ${c1}, ${c2}, ${c3}, ${c1})`,
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 50% 48%, ${hexToRgba(c2, 0.25)} 0%, transparent 65%)`,
+          }}
+        />
+      </>
+    );
+  }
+
+  if (type === "horizon") {
+    return (
+      <div
+        className="absolute inset-0"
+        style={{
+          background: `linear-gradient(${angle}deg, ${c1} 0%, ${c2} 34%, ${c3} 50%, ${c2} 66%, ${c1} 100%)`,
+        }}
+      />
+    );
+  }
+
+  // Default: "diffused" mesh gradient
   return (
     <>
-      <div className="absolute inset-0 bg-[#EFEDF0]" />
+      <div className="absolute inset-0" style={{ backgroundColor: c3 }} />
       <div
         className="absolute -left-[22%] -top-[16%] h-[78%] w-[92%] opacity-95 blur-2xl"
         style={{
-          background:
-            "radial-gradient(ellipse at 46% 46%, rgba(245,190,201,0.95) 0%, rgba(245,190,201,0.45) 42%, rgba(245,190,201,0) 72%)",
+          background: `radial-gradient(ellipse at 46% 46%, ${hexToRgba(
+            c1,
+            0.96,
+          )} 0%, ${hexToRgba(c1, 0.45)} 44%, ${hexToRgba(c1, 0)} 74%)`,
         }}
       />
       <div
         className="absolute -right-[24%] -top-[10%] h-[82%] w-[88%] opacity-90 blur-2xl"
         style={{
-          background:
-            "radial-gradient(ellipse at 50% 48%, rgba(186,205,235,0.95) 0%, rgba(186,205,235,0.42) 44%, rgba(186,205,235,0) 74%)",
+          background: `radial-gradient(ellipse at 50% 48%, ${hexToRgba(
+            c2,
+            0.96,
+          )} 0%, ${hexToRgba(c2, 0.42)} 45%, ${hexToRgba(c2, 0)} 74%)`,
         }}
       />
       <div
         className="absolute -bottom-[28%] left-[8%] h-[78%] w-[96%] opacity-90 blur-3xl"
         style={{
-          background:
-            "radial-gradient(ellipse at 50% 50%, rgba(243,228,201,0.92) 0%, rgba(240,226,213,0.4) 48%, rgba(240,226,213,0) 76%)",
-        }}
-      />
-      <div
-        className="absolute bottom-[4%] right-[10%] h-[34%] w-[42%] opacity-60 blur-2xl"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 50%, rgba(252,248,247,0.9) 0%, rgba(252,248,247,0) 70%)",
+          background: `radial-gradient(ellipse at 50% 50%, ${hexToRgba(
+            c3,
+            0.94,
+          )} 0%, ${hexToRgba(c3, 0.4)} 48%, ${hexToRgba(c3, 0)} 76%)`,
         }}
       />
     </>
@@ -371,17 +452,32 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
     editable = false,
     dragging = false,
     exporting = false,
+    compact = false,
     className,
   },
   ref,
 ) {
   const onFilm = quote.background === "film";
   const isCustom = quote.background === "custom";
+  const isSolid = quote.background === "solid";
+  const isGradient = quote.background === "gradient";
+
+  const solidHex = quote.bgColor1 || "#FAF9F6";
+  const gradAvgLum =
+    (hexLuminance(quote.bgColor1 || "#F5BEC9") +
+      hexLuminance(quote.bgColor2 || "#BACDEB") +
+      hexLuminance(quote.bgColor3 || "#F3E4C9")) /
+    3;
+  const isDarkSolid = isSolid && hexLuminance(solidHex) < 140;
+  const isDarkGradient = isGradient && gradAvgLum < 135;
   const isDarkCustom = isCustom && Boolean(quote.customBgUrl) && (quote.bgBrightness ?? 100) < 115;
+
   const autoLightText =
     quote.background === "klein" ||
     (onFilm && quote.y >= 47) ||
     isDarkCustom ||
+    isDarkSolid ||
+    isDarkGradient ||
     quote.bgArtEffect === "duotone";
 
   const customColor = quote.textColor?.trim();
@@ -389,7 +485,9 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
   const lightChrome =
     quote.background === "klein" ||
     (onFilm && quote.y >= 47) ||
-    (isCustom && Boolean(quote.customBgUrl));
+    (isCustom && Boolean(quote.customBgUrl)) ||
+    isDarkSolid ||
+    isDarkGradient;
 
   const align = quote.textAlign ?? "center";
   const alignItemsClass =
@@ -424,7 +522,12 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
       style={
         {
           containerType: "inline-size",
-          backgroundColor: quote.background === "klein" ? "#1D3587" : "#FAF9F6",
+          backgroundColor:
+            quote.background === "klein"
+              ? "#1D3587"
+              : isSolid
+                ? solidHex
+                : "#FAF9F6",
         } as CSSProperties
       }
     >
@@ -433,7 +536,11 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
         className={cn("pointer-events-none absolute overflow-hidden", bgBlurPad)}
         style={{ filter: bgFilter }}
       >
-        {quote.background === "gradient" && <GradientBackdrop />}
+        {isGradient && <GradientBackdrop quote={quote} />}
+
+        {isSolid && (
+          <div className="absolute inset-0" style={{ backgroundColor: solidHex }} />
+        )}
 
         {quote.background === "paper" && (
           <div className="absolute inset-0 overflow-hidden bg-[#FAF9F6]">
@@ -543,6 +650,7 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
           density={quote.density}
           thickness={quote.thickness}
           color={color}
+          aspectRatio={quote.aspectRatio}
           fontFamily={quote.fontFamily}
           fontSize={quote.fontSize}
           letterSpacing={quote.letterSpacing}
@@ -565,18 +673,22 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
         <div className="absolute inset-0 z-10" />
       )}
 
-      <SourceRow
-        quote={quote}
-        color={lightChrome ? "#FAF9F6" : "rgba(28,25,23,0.72)"}
-        light={lightChrome}
-        film={onFilm || (isCustom && Boolean(quote.customBgUrl))}
-      />
+      {!compact && (
+        <>
+          <SourceRow
+            quote={quote}
+            color={lightChrome ? "#FAF9F6" : "rgba(28,25,23,0.72)"}
+            light={lightChrome}
+            film={onFilm || (isCustom && Boolean(quote.customBgUrl))}
+          />
 
-      <div className="absolute inset-x-0 top-0 z-20 flex justify-center pt-[4.5%] text-[6.5px] uppercase tracking-[0.34em] opacity-40">
-        <span style={{ color: lightChrome ? "#FAF9F6" : "#1C1917" }}>
-          Xiao Ju · 私人句集
-        </span>
-      </div>
+          <div className="absolute inset-x-0 top-0 z-20 flex justify-center pt-[4.5%] text-[6.5px] uppercase tracking-[0.34em] opacity-40">
+            <span style={{ color: lightChrome ? "#FAF9F6" : "#1C1917" }}>
+              Xiao Ju · 私人句集
+            </span>
+          </div>
+        </>
+      )}
 
       <div
         className={cn(
@@ -586,7 +698,7 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
         style={{ opacity: Math.min(0.14 + quote.grain * 0.0042, 0.58) }}
       />
 
-      {quote.background === "gradient" && (
+      {quote.background === "gradient" && !compact && (
         <div className="pointer-events-none absolute inset-[4%] z-10 border border-[#1C1917]/[0.07]">
           <span className="absolute -left-[2px] -top-[2px] h-[7px] w-[7px] border-l border-t border-[#1D3587]/40" />
           <span className="absolute -bottom-[2px] -right-[2px] h-[7px] w-[7px] border-b border-r border-[#1D3587]/40" />

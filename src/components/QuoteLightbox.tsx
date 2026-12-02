@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
-import { BRUSHES, type Quote } from "../data/quotes";
+import { BRUSHES, resolveAspectCss, type Quote } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
 import {
   ArrowUpRightIcon,
@@ -146,8 +146,15 @@ export default function QuoteLightbox({
 
         {/* Artwork canvas with subtle pointer tilt */}
         <div
-          className="relative w-full max-w-[340px] shrink-0 sm:max-w-[400px] lg:max-w-[430px]"
-          style={{ aspectRatio: "4 / 5", perspective: "1200px" }}
+          className={cn(
+            "relative w-full shrink-0",
+            quote.aspectRatio === "9:16"
+              ? "max-w-[270px] sm:max-w-[300px]"
+              : quote.aspectRatio === "16:9" || quote.aspectRatio === "3:2"
+                ? "max-w-[440px] sm:max-w-[540px] lg:max-w-[580px]"
+                : "max-w-[340px] sm:max-w-[400px] lg:max-w-[430px]",
+          )}
+          style={{ aspectRatio: resolveAspectCss(quote), perspective: "1200px" }}
           onPointerMove={(event) => {
             const rect = event.currentTarget.getBoundingClientRect();
             const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
