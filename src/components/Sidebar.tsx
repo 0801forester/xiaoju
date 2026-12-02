@@ -2,6 +2,7 @@ import { NAV_ITEMS, type NavId } from "../data/quotes";
 import {
   BookmarkIcon,
   FilmIcon,
+  ImageIcon,
   PlusIcon,
   ShuffleIcon,
   StarIcon,
@@ -11,7 +12,7 @@ import { formatCalendarInfo, useLiveDate } from "../utils/date";
 
 interface SidebarProps {
   active: NavId;
-  counts: { all: number; starred: number; film: number; week: number };
+  counts: { all: number; starred: number; film: number; clips: number; week: number };
   onNavigate: (id: NavId) => void;
   onCreate: () => void;
 }
@@ -19,6 +20,7 @@ interface SidebarProps {
 function NavGlyph({ id, active }: { id: NavId; active: boolean }) {
   if (id === "starred") return <StarIcon size={14} filled={active} />;
   if (id === "film") return <FilmIcon size={14} />;
+  if (id === "clips") return <ImageIcon size={14} />;
   if (id === "random") return <ShuffleIcon size={14} />;
   return <BookmarkIcon size={14} filled={active} />;
 }
@@ -114,7 +116,9 @@ export default function Sidebar({ active, counts, onNavigate, onCreate }: Sideba
                   ? counts.starred
                   : item.id === "film"
                     ? counts.film
-                    : null;
+                    : item.id === "clips"
+                      ? counts.clips
+                      : null;
             return (
               <button
                 key={item.id}

@@ -23,8 +23,10 @@ import {
   TAGS,
   TEXT_COLOR_PRESETS,
   type BrushKind,
+  type HandwrittenStroke,
   type Quote,
   type QuoteTag,
+  type StrokePoint,
   type TextAlignKind,
 } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
@@ -37,9 +39,11 @@ import {
   DownloadIcon,
   ImageIcon,
   MouseMoveIcon,
+  PenIcon,
   QuoteMarkIcon,
   RefreshIcon,
   SlidersIcon,
+  UndoIcon,
   UploadIcon,
 } from "./icons";
 import { cn } from "../utils/cn";
@@ -52,7 +56,37 @@ interface StudioProps {
   onToast: (message: string) => void;
 }
 
-type StudioTab = "content" | "background" | "typography" | "effects";
+type StudioTab = "content" | "handwriting" | "background" | "typography" | "effects";
+
+function hexLum(hex: string): number {
+  const clean = hex.replace("#", "").trim();
+  if (clean.length !== 6) return 220;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return 220;
+  return (r * 299 + g * 587 + b * 114) / 1000;
+}
+
+function resolveAutoInk(quote: Quote): string {
+  const darkSolid = quote.background === "solid" && hexLum(quote.bgColor1 || "#FAF9F6") < 140;
+  const darkGrad =
+    quote.background === "gradient" &&
+    (hexLum(quote.bgColor1 || "#F5BEC9") +
+      hexLum(quote.bgColor2 || "#BACDEB") +
+      hexLum(quote.bgColor3 || "#F3E4C9")) /
+      3 <
+      135;
+  const darkCustom =
+    quote.background === "custom" && Boolean(quote.customBgUrl) && (quote.bgBrightness ?? 100) < 115;
+  const isDark =
+    quote.background === "klein" ||
+    darkSolid ||
+    darkGrad ||
+    darkCustom ||
+    quote.bgArtEffect === "duotone";
+  return isDark ? "#FAF9F6" : "#1C1917";
+}
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -285,14 +319,105 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
   const [exporting, setExporting] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  // Handwriting canvas state
+  const [handwritingMode, setHandwritingMode] = useState(false);
+  const [hwBrush, setHwBrush] = useState<BrushKind>(initial.brush);
+  const [hwSize, setHwSize] = useState(11);
+  const [hwColor, setHwColor] = useState("");
+  const [activeStroke, setActiveStroke] = useState<HandwrittenStroke | null>(null);
+  const [redoStack, setRedoStack] = useState<HandwrittenStroke[]>([]);
+
   const previewRef = useRef<HTMLDivElement | null>(null);
   const offsetRef = useRef({ x: 0, y: 0 });
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const activeStrokeRef = useRef<HandwrittenStroke | null>(null);
 
   const patch = useCallback((value: Partial<Quote>) => {
     setDraft((current) => ({ ...current, ...value }));
   }, []);
+
+  const handleStrokeStart = useCallback(
+    (point: StrokePoint) => {
+      const ink = hwColor.trim() || resolveAutoInk(draft);
+      const next: HandwrittenStroke = {
+        id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        brush: hwBrush,
+        color: ink,
+        width: hwSize,
+        points: [point],
+      };
+      activeStrokeRef.current = next;
+      setActiveStroke(next);
+    },
+    [draft, hwBrush, hwColor, hwSize],
+  );
+
+  const handleStrokeMove = useCallback((point: StrokePoint) => {
+    const current = activeStrokeRef.current;
+    if (!current) return;
+    const last = current.points[current.points.length - 1];
+    if (last && Math.hypot(point.x - last.x, point.y - last.y) < 1.8) return;
+    const updated: HandwrittenStroke = {
+      ...current,
+      points: [...current.points, point],
+    };
+    activeStrokeRef.current = updated;
+    setActiveStroke(updated);
+  }, []);
+
+  const handleStrokeEnd = useCallback(() => {
+    const finished = activeStrokeRef.current;
+    activeStrokeRef.current = null;
+    setActiveStroke(null);
+    if (!finished || finished.points.length === 0) return;
+    setDraft((current) => ({
+      ...current,
+      handwritingStrokes: [...(current.handwritingStrokes ?? []), finished],
+    }));
+    setRedoStack([]);
+  }, []);
+
+  const handleUndoStroke = useCallback(() => {
+    setDraft((current) => {
+      const list = current.handwritingStrokes ?? [];
+      if (list.length === 0) return current;
+      const popped = list[list.length - 1];
+      setRedoStack((redo) => [...redo, popped]);
+      return { ...current, handwritingStrokes: list.slice(0, -1) };
+    });
+  }, []);
+
+  const handleRedoStroke = useCallback(() => {
+    setRedoStack((redo) => {
+      if (redo.length === 0) return redo;
+      const restored = redo[redo.length - 1];
+      setDraft((current) => ({
+        ...current,
+        handwritingStrokes: [...(current.handwritingStrokes ?? []), restored],
+      }));
+      return redo.slice(0, -1);
+    });
+  }, []);
+
+  const handleClearStrokes = useCallback(() => {
+    setDraft((current) => ({ ...current, handwritingStrokes: [] }));
+    setRedoStack([]);
+  }, []);
+
+  const applyBrushToAllStrokes = useCallback(
+    (nextBrush: BrushKind) => {
+      setDraft((current) => ({
+        ...current,
+        handwritingStrokes: (current.handwritingStrokes ?? []).map((stroke) => ({
+          ...stroke,
+          brush: nextBrush,
+        })),
+      }));
+      onToast(`已将全部手写笔画切换为「${BRUSHES.find((b) => b.id === nextBrush)?.label ?? nextBrush}」`);
+    },
+    [onToast],
+  );
 
   const handleImageFile = useCallback(
     async (file: File) => {
@@ -440,8 +565,11 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
     }
   };
 
+  const hasHandwriting = (draft.handwritingStrokes?.length ?? 0) > 0;
+  const canSave = Boolean(draft.text.trim()) || hasHandwriting;
+
   const handleSave = () => {
-    if (!draft.text.trim()) {
+    if (!canSave) {
       setTab("content");
       window.setTimeout(() => textRef.current?.focus(), 40);
       return;
@@ -457,10 +585,11 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
 
   const backgroundIsKlein = draft.background === "klein";
   const tabs: { id: StudioTab; label: string }[] = [
-    { id: "content", label: "内容 · 落款" },
-    { id: "background", label: "背景 · 艺术" },
-    { id: "typography", label: "笔迹 · 排版" },
-    { id: "effects", label: "字效 · 笔触" },
+    { id: "content", label: "内容" },
+    { id: "handwriting", label: "手写" },
+    { id: "background", label: "背景" },
+    { id: "typography", label: "排版" },
+    { id: "effects", label: "字效" },
   ];
 
   return (
@@ -536,10 +665,29 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="hidden items-center gap-1.5 text-[9px] tracking-[0.04em] text-ink/35 sm:flex">
-                  <MouseMoveIcon size={12} />
-                  可拖动文字
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !handwritingMode;
+                    setHandwritingMode(next);
+                    if (next) setTab("handwriting");
+                  }}
+                  className={cn(
+                    "flex items-center gap-1 rounded-[4px] border px-2 py-[5px] text-[9px] tracking-[0.06em] transition-colors",
+                    handwritingMode
+                      ? "border-klein bg-klein text-paper"
+                      : "border-ink/12 text-ink/55 hover:border-klein/40 hover:text-klein",
+                  )}
+                >
+                  <PenIcon size={10} />
+                  {handwritingMode ? "书写中" : "画布手写"}
+                </button>
+                {!handwritingMode && (
+                  <span className="hidden items-center gap-1.5 text-[9px] tracking-[0.04em] text-ink/35 sm:flex">
+                    <MouseMoveIcon size={12} />
+                    可拖动文字
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => patch({ x: 50, y: draft.background === "film" ? 70 : 48 })}
@@ -562,6 +710,7 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                         ? "max-w-[300px] sm:max-w-[370px] xl:max-w-[395px]"
                         : "max-w-[292px] sm:max-w-[352px] lg:max-w-[368px] xl:max-w-[390px]",
                   dragging && "ring-1 ring-klein/50",
+                  handwritingMode && "ring-1 ring-klein/55",
                   dropActive && "ring-2 ring-klein",
                 )}
                 style={{ aspectRatio: resolveAspectCss(draft) }}
@@ -572,14 +721,19 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                   editable
                   dragging={dragging}
                   exporting={exporting}
+                  handwritingActive={handwritingMode}
+                  activeStroke={activeStroke}
+                  onStrokeStart={handleStrokeStart}
+                  onStrokeMove={handleStrokeMove}
+                  onStrokeEnd={handleStrokeEnd}
                   onTextPointerDown={handlePointerDown}
                   onTextPointerMove={handlePointerMove}
                   onTextPointerUp={() => setDragging(false)}
                 />
-                {draft.text.trim().length === 0 && (
+                {draft.text.trim().length === 0 && !hasHandwriting && !handwritingMode && (
                   <div className="pointer-events-none absolute inset-x-[10%] bottom-[18%] z-40 text-center">
                     <span className="inline-block rounded-[4px] bg-paper/85 px-2 py-1 text-[8.5px] tracking-[0.08em] text-ink/45 backdrop-blur-sm">
-                      在右侧写下第一句，预览会替你排好版
+                      在右侧写下第一句，或切到「手写」直接书写
                     </span>
                   </div>
                 )}
@@ -603,14 +757,19 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
           {/* Controls Panel */}
           <aside className="flex w-full shrink-0 flex-col border-t border-ink/10 bg-paper lg:w-[440px] lg:min-h-0 lg:overflow-hidden lg:border-l lg:border-t-0 xl:w-[465px]">
             {/* Studio inspector navigation */}
-            <div className="grid shrink-0 grid-cols-4 border-b border-ink/[0.08] bg-stone-warm/45 px-3 pt-2">
+            <div className="grid shrink-0 grid-cols-5 border-b border-ink/[0.08] bg-stone-warm/45 px-3 pt-2">
               {tabs.map((item) => {
                 const active = tab === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setTab(item.id)}
+                    onClick={() => {
+                      setTab(item.id);
+                      if (item.id === "handwriting") {
+                        setHandwritingMode(true);
+                      }
+                    }}
                     className={cn(
                       "relative whitespace-nowrap pb-2.5 pt-1.5 text-[10.5px] tracking-[0.05em] transition-colors",
                       active ? "font-medium text-klein" : "text-ink/45 hover:text-ink/80",
@@ -618,7 +777,7 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                   >
                     {item.label}
                     {active && (
-                      <span className="absolute inset-x-3 bottom-0 h-[1.5px] bg-klein" />
+                      <span className="absolute inset-x-2 bottom-0 h-[1.5px] bg-klein" />
                     )}
                   </button>
                 );
@@ -627,6 +786,192 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
 
             <div className="min-h-0 flex-1 overflow-x-hidden lg:overflow-y-auto">
               <div className="space-y-5 px-5 py-5 sm:px-7 lg:px-6">
+                {tab === "handwriting" && (
+                  <>
+                    <div className="flex items-center justify-between rounded-[4px] border border-ink/10 bg-stone-warm/65 px-3.5 py-2.5">
+                      <div>
+                        <p className="text-[11px] font-medium tracking-[0.04em] text-ink/85">
+                          {handwritingMode ? "画布手写已开启" : "画布手写已暂停"}
+                        </p>
+                        <p className="mt-0.5 text-[9.5px] text-ink/45">
+                          {handwritingMode
+                            ? "在左侧海报画布上用鼠标或手指直接书写"
+                            : "已切换回自由拖动文字位置"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setHandwritingMode((prev) => !prev)}
+                        className={cn(
+                          "shrink-0 rounded-[4px] border px-3 py-1.5 text-[10px] tracking-[0.06em] transition-colors",
+                          handwritingMode
+                            ? "border-klein bg-klein text-paper"
+                            : "border-ink/15 bg-paper text-ink/65 hover:border-klein/40 hover:text-klein",
+                        )}
+                      >
+                        {handwritingMode ? "暂停书写" : "开始书写"}
+                      </button>
+                    </div>
+
+                    <div>
+                      <SectionLabel
+                        index="01"
+                        title="选择手写笔刷"
+                        en="Handwriting brush"
+                        right={
+                          hasHandwriting && (
+                            <button
+                              type="button"
+                              onClick={() => applyBrushToAllStrokes(hwBrush)}
+                              className="text-[9.5px] tracking-[0.04em] text-klein underline decoration-klein/30 underline-offset-4 hover:decoration-klein"
+                            >
+                              应用到已写笔画
+                            </button>
+                          )
+                        }
+                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {BRUSHES.map((brush) => {
+                          const active = hwBrush === brush.id;
+                          return (
+                            <button
+                              key={brush.id}
+                              type="button"
+                              onClick={() => setHwBrush(brush.id)}
+                              className={cn(
+                                "flex items-center gap-2.5 rounded-[4px] border px-2.5 py-2 text-left transition-colors",
+                                active
+                                  ? "border-klein bg-klein/[0.06] text-klein"
+                                  : "border-ink/10 bg-white/40 text-ink/70 hover:border-ink/25",
+                              )}
+                            >
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-paper/90">
+                                <BrushSample brush={brush.id} />
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block truncate text-[10.5px] font-medium tracking-[0.04em]">
+                                  {brush.label}
+                                </span>
+                                <span className="block truncate text-[8px] uppercase tracking-[0.12em] text-ink/35">
+                                  {brush.en}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-ink/[0.08] pt-4">
+                      <SectionLabel
+                        index="02"
+                        title="笔锋粗细与墨色"
+                        en="Size & ink"
+                        right={
+                          <span className="font-display text-[9.5px] tracking-[0.1em] text-ink/40 tabular-nums">
+                            已写 {draft.handwritingStrokes?.length ?? 0} 笔
+                          </span>
+                        }
+                      />
+                      <div className="space-y-3.5">
+                        <Slider
+                          id="hw-size"
+                          label="笔触粗细"
+                          value={hwSize}
+                          min={4}
+                          max={26}
+                          display={`${hwSize} px`}
+                          onChange={setHwSize}
+                        />
+                        <div>
+                          <span className="mb-1.5 block text-[10px] tracking-[0.04em] text-ink/50">
+                            手写墨色
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {TEXT_COLOR_PRESETS.map((preset) => {
+                              const active = hwColor === preset.color;
+                              return (
+                                <button
+                                  key={preset.label}
+                                  type="button"
+                                  onClick={() => setHwColor(preset.color)}
+                                  className={cn(
+                                    "flex h-7 items-center gap-1.5 rounded-[4px] border px-2 text-[9.5px] transition-colors",
+                                    active
+                                      ? "border-klein bg-klein/[0.06] text-klein"
+                                      : "border-ink/12 bg-white/50 text-ink/60 hover:border-ink/25",
+                                  )}
+                                >
+                                  {preset.color && (
+                                    <span
+                                      className="h-3 w-3 rounded-[2px] border border-ink/15"
+                                      style={{ backgroundColor: preset.color }}
+                                    />
+                                  )}
+                                  {preset.label}
+                                </button>
+                              );
+                            })}
+                            <label
+                              title="自定义墨水颜色"
+                              className="flex h-7 cursor-pointer items-center gap-1 rounded-[4px] border border-ink/12 bg-white/50 px-2 text-[9.5px] text-ink/60 hover:border-ink/25"
+                            >
+                              <input
+                                type="color"
+                                value={hwColor || resolveAutoInk(draft)}
+                                onChange={(event) => setHwColor(event.target.value)}
+                                className="h-3.5 w-3.5 cursor-pointer border-0 bg-transparent p-0"
+                              />
+                              自选
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-ink/[0.08] pt-4">
+                      <SectionLabel index="03" title="画笔操作" en="Actions" />
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={handleUndoStroke}
+                          disabled={!hasHandwriting}
+                          className="flex h-8 items-center justify-center gap-1.5 rounded-[4px] border border-ink/12 text-[10px] tracking-[0.04em] text-ink/65 transition-colors hover:border-klein/40 hover:text-klein disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          <UndoIcon size={12} />
+                          撤销一笔
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleRedoStroke}
+                          disabled={redoStack.length === 0}
+                          className="flex h-8 items-center justify-center gap-1.5 rounded-[4px] border border-ink/12 text-[10px] tracking-[0.04em] text-ink/65 transition-colors hover:border-klein/40 hover:text-klein disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          恢复笔画
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleClearStrokes}
+                          disabled={!hasHandwriting}
+                          className="flex h-8 items-center justify-center rounded-[4px] border border-ink/12 text-[10px] tracking-[0.04em] text-[#9B2C2C]/75 transition-colors hover:border-[#9B2C2C]/40 hover:text-[#9B2C2C] disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          清空手写
+                        </button>
+                      </div>
+
+                      <label className="mt-3 flex cursor-pointer items-center justify-between rounded-[4px] border border-ink/10 bg-white/40 px-3 py-2 text-[10px] tracking-[0.04em] text-ink/70">
+                        <span>隐藏键盘打字文字（纯手写呈现）</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(draft.hideTypedText)}
+                          onChange={(event) => patch({ hideTypedText: event.target.checked })}
+                          className="h-3.5 w-3.5 accent-klein"
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
+
                 {tab === "content" && (
                   <>
                     <div>
@@ -1598,7 +1943,7 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                 <button
                   type="button"
                   onClick={handleSave}
-                  disabled={!draft.text.trim()}
+                  disabled={!canSave}
                   className={cn(
                     "flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-[4px] border text-[11px] tracking-[0.06em] transition-colors",
                     saved

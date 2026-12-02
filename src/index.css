@@ -262,3 +262,37 @@
   background-image: radial-gradient(rgba(28, 25, 23, 0.1) 0.6px, transparent 0.6px);
   background-size: 14px 14px;
 }
+
+/* Ruled correspondence lines for the postcard modal */
+.xj-postcard-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2rem - 1px),
+    rgba(28, 25, 23, 0.14) calc(2rem - 1px),
+    rgba(28, 25, 23, 0.14) 2rem
+  );
+  background-position: 0 0.25rem;
+}
+
+/* Perforated postage-stamp edge card inspired by vintage stationery */
+.xj-stamp-perforated {
+  position: relative;
+  background-color: #f6f3ec;
+  background-image: radial-gradient(circle at 0 0, transparent 0);
+  box-shadow: 0 22px 48px -22px rgba(10, 9, 8, 0.55);
+}
+
+.xj-stamp-perforated::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 6px 0, transparent 4px, #f6f3ec 4.5px) top / 14px 7px repeat-x,
+    radial-gradient(circle at 6px 7px, transparent 4px, #f6f3ec 4.5px) bottom / 14px 7px repeat-x,
+    radial-gradient(circle at 0 6px, transparent 4px, #f6f3ec 4.5px) left / 7px 14px repeat-y,
+    radial-gradient(circle at 7px 6px, transparent 4px, #f6f3ec 4.5px) right / 7px 14px repeat-y;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.38));
+}
+

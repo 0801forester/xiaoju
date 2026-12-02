@@ -51,6 +51,20 @@ export type BgArtEffect =
 export type TextAlignKind = "left" | "center" | "right";
 export type QuoteTag = "电影台词" | "碎碎念" | "治愈";
 
+export interface StrokePoint {
+  x: number;
+  y: number;
+  t: number;
+}
+
+export interface HandwrittenStroke {
+  id: string;
+  brush: BrushKind;
+  color: string;
+  width: number;
+  points: StrokePoint[];
+}
+
 export interface Quote {
   id: string;
   text: string;
@@ -101,6 +115,10 @@ export interface Quote {
   effectGhost?: number; // 0 - 100
   effectMisprint?: number; // 0 - 100
   effectStroke?: number; // 0 - 100
+
+  // Freehand brush handwriting strokes
+  handwritingStrokes?: HandwrittenStroke[];
+  hideTypedText?: boolean;
 }
 
 export const TAGS: QuoteTag[] = ["电影台词", "碎碎念", "治愈"];
@@ -524,6 +542,8 @@ export function createBlankQuote(): Quote {
     effectGhost: 0,
     effectMisprint: 0,
     effectStroke: 0,
+    handwritingStrokes: [],
+    hideTypedText: false,
   };
 }
 
@@ -531,6 +551,7 @@ export const NAV_ITEMS = [
   { id: "all", label: "全部小句", en: "All quotes" },
   { id: "starred", label: "我的星标", en: "Starred" },
   { id: "film", label: "电影切片", en: "From films" },
+  { id: "clips", label: "手写图摘", en: "Saved images" },
   { id: "random", label: "随机翻阅", en: "Shuffle" },
 ] as const;
 

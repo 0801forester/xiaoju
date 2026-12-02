@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Quote } from "../data/quotes";
-import { buildSpatialItems, type SpatialItem } from "../data/spatialItems";
+import type { ImageClip } from "../data/imageClips";
+import {
+  buildSpatialClipItems,
+  buildSpatialItems,
+  type SpatialClipItem,
+  type SpatialItem,
+} from "../data/spatialItems";
 import QuoteArtwork from "./QuoteArtwork";
 import { cn } from "../utils/cn";
 import {
   ArrowUpRightIcon,
   CardsIcon,
+  EyeIcon,
   GridIcon,
+  ImageIcon,
   LockIcon,
   PauseIcon,
   PlayIcon,
@@ -21,11 +29,40 @@ export interface CameraState {
   scale: number;
 }
 
+type UnifiedSpatialNode =
+  | {
+      kind: "quote";
+      id: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      zIndex: number;
+      depth: number;
+      focusScale: number;
+      quote: Quote;
+    }
+  | {
+      kind: "clip";
+      id: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      zIndex: number;
+      depth: number;
+      focusScale: number;
+      clip: ImageClip;
+    };
+
 interface SpatialCanvasProps {
-  quotes: Quote[];
+  quotes?: Quote[];
+  clips?: ImageClip[];
   onSwitchView: (nextView: "masonry" | "carousel") => void;
   onEdit?: (quote: Quote) => void;
   onStar?: (quote: Quote) => void;
+  onInspectClip?: (clip: ImageClip) => void;
+  onToggleClipStar?: (clip: ImageClip) => void;
   onLock?: () => void;
   suspended?: boolean;
 }
@@ -67,7 +104,7 @@ function easeEditorial(t: number): number {
   return solveCubicBezierY(t, 0.28, 0.08, 0.14, 1);
 }
 
-function computeBounds(list: SpatialItem[]): WorldBounds {
+function computeBounds(list: UnifiedSpatialNode[]): WorldBounds {
   if (list.length === 0) {
     return {
       minX: 0,
@@ -120,7 +157,7 @@ function getOverviewCamera(bounds: WorldBounds, vw: number, vh: number): CameraS
 }
 
 function getRegionCamera(
-  item: SpatialItem,
+  item: UnifiedSpatialNode,
   bounds: WorldBounds,
   vw: number,
   vh: number,
@@ -138,7 +175,7 @@ function getRegionCamera(
   };
 }
 
-function getFocusCamera(item: SpatialItem, vw: number, vh: number): CameraState {
+function getFocusCamera(item: UnifiedSpatialNode, vw: number, vh: number): CameraState {
   const availW = vw < 640 ? vw * 0.88 : vw * 0.74;
   const availH = vw < 640 ? vh * 0.7 : vh * 0.78;
   const baseScale = Math.min(availW / item.width, availH / item.height);
@@ -152,26 +189,68 @@ function getFocusCamera(item: SpatialItem, vw: number, vh: number): CameraState 
   };
 }
 
-const PARALLAX_STRENGTH = 0.28;
+// Restrained yet unmistakable multi-plane spatial parallax during pan & zoom
+const PARALLAX_STRENGTH = 0.95;
 
 export default function SpatialCanvas({
-  quotes,
+  quotes = [],
+  clips,
   onSwitchView,
   onEdit,
   onStar,
+  onInspectClip,
+  onToggleClipStar,
   onLock,
   suspended = false,
 }: SpatialCanvasProps) {
-  const items = useMemo(() => buildSpatialItems(quotes), [quotes]);
+  const isClipsMode = Array.isArray(clips);
+
+  const items = useMemo<UnifiedSpatialNode[]>(() => {
+    if (clips) {
+      return buildSpatialClipItems(clips).map((item: SpatialClipItem) => ({
+        kind: "clip",
+        id: item.id,
+        x: item.x,
+        y: item.y,
+        width: item.width,
+        height: item.height,
+        zIndex: item.zIndex,
+        depth: item.depth,
+        focusScale: item.focusScale ?? 1,
+        clip: item.clip,
+      }));
+    }
+    return buildSpatialItems(quotes).map((item: SpatialItem) => ({
+      kind: "quote",
+      id: item.id,
+      x: item.x,
+      y: item.y,
+      width: item.width,
+      height: item.height,
+      zIndex: item.zIndex,
+      depth: item.depth,
+      focusScale: item.focusScale ?? 1,
+      quote: item.quote,
+    }));
+  }, [clips, quotes]);
+
   const bounds = useMemo(() => computeBounds(items), [items]);
 
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [autoTour, setAutoTour] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
+  const [brokenClipIds, setBrokenClipIds] = useState<Record<string, true>>({});
 
   const worldRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const itemsRef = useRef<SpatialItem[]>(items);
+  const itemsRef = useRef<UnifiedSpatialNode[]>(items);
+  const overviewScaleRef = useRef<number>(
+    getOverviewCamera(
+      bounds,
+      typeof window !== "undefined" ? window.innerWidth : 1440,
+      typeof window !== "undefined" ? window.innerHeight : 900,
+    ).scale,
+  );
 
   useEffect(() => {
     itemsRef.current = items;
@@ -255,8 +334,10 @@ export default function SpatialCanvas({
       worldRef.current.style.transform = `translate3d(${cam.x.toFixed(2)}px, ${cam.y.toFixed(2)}px, 0) scale(${cam.scale.toFixed(5)})`;
     }
 
-    // Apply subtle depth parallax per card relative to viewport center.
-    // Because focused card center coincides with viewport center, its parallax offset naturally settles to (0, 0).
+    // Dynamic multi-plane depth parallax during pan & zoom:
+    // Foreground cards (depth > 1) travel slightly faster across the viewport;
+    // Background cards (depth < 1) trail gently behind.
+    // Because focused card center settles to camCenter, its offset resolves cleanly to (0, 0).
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -264,6 +345,9 @@ export default function SpatialCanvas({
     const vh = typeof window !== "undefined" ? window.innerHeight || 900 : 900;
     const camCenterX = (vw / 2 - cam.x) / cam.scale;
     const camCenterY = (vh / 2 - cam.y) / cam.scale;
+    const baseOverview = Math.max(0.2, overviewScaleRef.current);
+    const zoomRatio = Math.max(0, (cam.scale - baseOverview) / baseOverview);
+    const zoomMultiplier = 1 + Math.min(0.6, zoomRatio * 0.42);
 
     for (const item of itemsRef.current) {
       const el = cardRefs.current[item.id];
@@ -274,7 +358,7 @@ export default function SpatialCanvas({
       }
       const cardCx = item.x + item.width / 2;
       const cardCy = item.y + item.height / 2;
-      const factor = (item.depth - 1) * PARALLAX_STRENGTH;
+      const factor = (item.depth - 1) * PARALLAX_STRENGTH * zoomMultiplier;
       const px = (cardCx - camCenterX) * factor;
       const py = (cardCy - camCenterY) * factor;
       el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`;
@@ -429,14 +513,16 @@ export default function SpatialCanvas({
     (durationMs = 1200) => {
       const vw = window.innerWidth || 1440;
       const vh = window.innerHeight || 900;
+      const overview = getOverviewCamera(bounds, vw, vh);
+      overviewScaleRef.current = overview.scale;
       setFocusedId(null);
-      flyTo(getOverviewCamera(bounds, vw, vh), durationMs);
+      flyTo(overview, durationMs);
     },
     [bounds, flyTo],
   );
 
   const focusOnItem = useCallback(
-    (item: SpatialItem, durationMs = 1300) => {
+    (item: UnifiedSpatialNode, durationMs = 1300) => {
       const vw = window.innerWidth || 1440;
       const vh = window.innerHeight || 900;
       setFocusedId(item.id);
@@ -445,10 +531,13 @@ export default function SpatialCanvas({
     [flyTo],
   );
 
-  // Sync initial overview camera and keep centered cleanly on resize or quote filter updates
+  // Sync initial overview camera and keep centered cleanly on resize or item updates
   useEffect(() => {
     const vw = window.innerWidth || 1440;
     const vh = window.innerHeight || 900;
+    const overview = getOverviewCamera(bounds, vw, vh);
+    overviewScaleRef.current = overview.scale;
+
     const activeId = focusedIdRef.current;
     if (activeId) {
       const activeItem = items.find((it) => it.id === activeId);
@@ -456,15 +545,17 @@ export default function SpatialCanvas({
         applyCamera(getFocusCamera(activeItem, vw, vh));
       } else {
         setFocusedId(null);
-        applyCamera(getOverviewCamera(bounds, vw, vh));
+        applyCamera(overview);
       }
     } else {
-      applyCamera(getOverviewCamera(bounds, vw, vh));
+      applyCamera(overview);
     }
 
     const onResize = () => {
       const nvw = window.innerWidth || 1440;
       const nvh = window.innerHeight || 900;
+      const nextOverview = getOverviewCamera(bounds, nvw, nvh);
+      overviewScaleRef.current = nextOverview.scale;
       const curId = focusedIdRef.current;
       if (curId) {
         const curItem = items.find((it) => it.id === curId);
@@ -474,7 +565,7 @@ export default function SpatialCanvas({
         }
       }
       if (animRef.current.mode === "idle") {
-        applyCamera(getOverviewCamera(bounds, nvw, nvh));
+        applyCamera(nextOverview);
       }
     };
 
@@ -519,11 +610,11 @@ export default function SpatialCanvas({
       const vw = window.innerWidth || 1440;
       const vh = window.innerHeight || 900;
 
-      // 1. Pan cleanly to the region surrounding this quote card
+      // 1. Pan cleanly to the region surrounding this card
       setFocusedId(null);
       flyTo(getRegionCamera(stop, bounds, vw, vh), 1400);
 
-      // 2. Brief pause in the region, then zoom-in & focus on the quote card
+      // 2. Brief pause in the region, then zoom-in & focus on the card
       schedule(() => {
         focusOnItem(stop, 1300);
 
@@ -653,6 +744,10 @@ export default function SpatialCanvas({
       pauseTour();
       const clickedItem = items.find((item) => item.id === drag.cardId);
       if (!clickedItem) return;
+      if (clickedItem.kind === "clip" && onInspectClip) {
+        onInspectClip(clickedItem.clip);
+        return;
+      }
       if (focusedIdRef.current === clickedItem.id) {
         zoomOutToOverview(1150);
       } else {
@@ -720,6 +815,7 @@ export default function SpatialCanvas({
 
   const focusedIndex = focusedId ? items.findIndex((it) => it.id === focusedId) : -1;
   const focusedItem = focusedIndex >= 0 ? items[focusedIndex] : null;
+  const hasAnyFocus = focusedId !== null;
 
   return (
     <div
@@ -745,6 +841,29 @@ export default function SpatialCanvas({
         >
           {items.map((item) => {
             const isFocused = focusedId === item.id;
+            const isReceded = hasAnyFocus && !isFocused;
+
+            // Depth-based spatial scale, opacity, and subtle optical DOF blur
+            const restingDepthScale = 1 + (item.depth - 1) * 0.52;
+            const restingOpacity =
+              item.depth < 1 ? Math.max(0.86, 1 - (1 - item.depth) * 0.9) : 1;
+            const restingBlur = item.depth < 0.96 ? (0.96 - item.depth) * 5.5 : 0;
+
+            const stageScale = isFocused
+              ? 1
+              : isReceded
+                ? restingDepthScale * 0.88
+                : restingDepthScale;
+            const stageOpacity = isFocused ? 1 : isReceded ? 0.36 : restingOpacity;
+            const stageBlur = isFocused ? 0 : isReceded ? 3 : restingBlur;
+
+            const ariaLabel =
+              item.kind === "quote"
+                ? isFocused
+                  ? `退出聚焦：${item.quote.text || "手写一句"}`
+                  : `聚焦查看：${item.quote.text || "手写一句"}`
+                : `以明信片打开：${item.clip.caption || item.clip.source || item.clip.tag}`;
+
             return (
               <div
                 key={item.id}
@@ -754,15 +873,15 @@ export default function SpatialCanvas({
                 data-card-id={item.id}
                 role="button"
                 tabIndex={0}
-                aria-label={
-                  isFocused
-                    ? `退出聚焦：${item.quote.text}`
-                    : `聚焦查看：${item.quote.text}`
-                }
+                aria-label={ariaLabel}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     pauseTour();
+                    if (item.kind === "clip" && onInspectClip) {
+                      onInspectClip(item.clip);
+                      return;
+                    }
                     if (focusedIdRef.current === item.id) {
                       zoomOutToOverview(1150);
                     } else {
@@ -777,21 +896,57 @@ export default function SpatialCanvas({
                   height: `${item.height}px`,
                   zIndex: isFocused ? 999 : item.zIndex,
                 }}
-                className={cn(
-                  "group pointer-events-auto absolute cursor-pointer rounded-[3px] transition-shadow duration-500 ease-out will-change-transform",
-                  isFocused
-                    ? "shadow-[0_36px_84px_-24px_rgba(28,25,23,0.34)] ring-1 ring-ink/[0.12]"
-                    : "shadow-[0_18px_46px_-22px_rgba(28,25,23,0.22)] ring-1 ring-ink/[0.08] hover:shadow-[0_28px_64px_-22px_rgba(28,25,23,0.3)]",
-                )}
+                className="group pointer-events-auto absolute cursor-pointer will-change-transform"
               >
-                <div className="relative h-full w-full overflow-hidden rounded-[3px]">
+                {/* Depth-stage layer: smooth scale/opacity/blur transitions on focus & overview */}
+                <div
+                  style={{
+                    transform: `scale(${stageScale.toFixed(4)})`,
+                    opacity: stageOpacity,
+                    filter: stageBlur > 0.05 ? `blur(${stageBlur.toFixed(2)}px)` : "none",
+                  }}
+                  className={cn(
+                    "relative h-full w-full overflow-hidden rounded-[3px] transition-[transform,opacity,filter,box-shadow] duration-700 ease-out will-change-transform",
+                    isFocused
+                      ? "shadow-[0_36px_84px_-24px_rgba(28,25,23,0.34)] ring-1 ring-ink/[0.14]"
+                      : item.depth > 1.03
+                        ? "shadow-[0_24px_54px_-22px_rgba(28,25,23,0.28)] ring-1 ring-ink/[0.09] group-hover:shadow-[0_32px_68px_-22px_rgba(28,25,23,0.34)]"
+                        : "shadow-[0_14px_38px_-22px_rgba(28,25,23,0.18)] ring-1 ring-ink/[0.07] group-hover:shadow-[0_24px_56px_-22px_rgba(28,25,23,0.28)]",
+                  )}
+                >
                   <div
                     className={cn(
                       "h-full w-full transition-transform duration-700 ease-out will-change-transform",
                       isFocused ? "xj-spatial-breathe" : "group-hover:scale-[1.015]",
                     )}
                   >
-                    <QuoteArtwork quote={item.quote} />
+                    {item.kind === "quote" ? (
+                      <QuoteArtwork quote={item.quote} />
+                    ) : brokenClipIds[item.clip.id] ? (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-stone-warm text-ink/45">
+                        <ImageIcon size={24} />
+                        <span className="text-[11px] tracking-[0.04em]">图片暂无法加载</span>
+                      </div>
+                    ) : (
+                      <div className="relative h-full w-full bg-white p-2.5">
+                        <img
+                          src={item.clip.src}
+                          alt={item.clip.caption || item.clip.source || item.clip.tag}
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          onError={() =>
+                            setBrokenClipIds((prev) =>
+                              prev[item.clip.id] ? prev : { ...prev, [item.clip.id]: true },
+                            )
+                          }
+                          className="h-full w-full rounded-[2px] object-cover"
+                        />
+                        <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-[3px] bg-paper/92 px-2 py-1 text-[9.5px] tracking-[0.06em] text-ink/75 opacity-0 shadow-sm backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
+                          <EyeIcon size={10} />
+                          明信片查看
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -800,14 +955,16 @@ export default function SpatialCanvas({
         </div>
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center px-6 text-center">
-          <p className="font-serif text-[16px] text-ink/70">当前筛选下还没有书摘</p>
+          <p className="font-serif text-[16px] text-ink/70">
+            {isClipsMode ? "当前筛选下还没有图摘" : "当前筛选下还没有书摘"}
+          </p>
           <button
             type="button"
             data-spatial-hud="true"
             onClick={() => onSwitchView("masonry")}
             className="mt-4 rounded-[4px] border border-ink/15 px-4 py-2 text-[11px] tracking-[0.06em] text-ink/65 transition-colors hover:border-klein/40 hover:text-klein"
           >
-            回到画廊视图
+            {isClipsMode ? "回到瀑布流视图" : "回到画廊视图"}
           </button>
         </div>
       )}
@@ -824,22 +981,24 @@ export default function SpatialCanvas({
         >
           <button
             type="button"
-            title="画廊视图"
-            aria-label="画廊视图"
+            title={isClipsMode ? "瀑布流视图" : "画廊视图"}
+            aria-label={isClipsMode ? "瀑布流视图" : "画廊视图"}
             onClick={() => onSwitchView("masonry")}
             className="flex h-8 w-8 items-center justify-center rounded-[3px] text-ink/40 transition-colors hover:text-ink"
           >
             <GridIcon size={14} />
           </button>
-          <button
-            type="button"
-            title="大卡片翻阅"
-            aria-label="大卡片翻阅"
-            onClick={() => onSwitchView("carousel")}
-            className="flex h-8 w-8 items-center justify-center rounded-[3px] text-ink/40 transition-colors hover:text-ink"
-          >
-            <CardsIcon size={14} />
-          </button>
+          {!isClipsMode && (
+            <button
+              type="button"
+              title="大卡片翻阅"
+              aria-label="大卡片翻阅"
+              onClick={() => onSwitchView("carousel")}
+              className="flex h-8 w-8 items-center justify-center rounded-[3px] text-ink/40 transition-colors hover:text-ink"
+            >
+              <CardsIcon size={14} />
+            </button>
+          )}
           <button
             type="button"
             title="空间拼贴画布"
@@ -906,49 +1065,96 @@ export default function SpatialCanvas({
       >
         <div className="min-w-0">
           {focusedItem ? (
-            <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-[11.5px] tracking-[0.04em] text-ink/75">
-              <span className="font-display text-[12px] tracking-[0.12em] text-ink/50 tabular-nums">
-                {String(focusedIndex + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
-              </span>
-              <span aria-hidden="true" className="text-ink/25">
-                ·
-              </span>
-              <span className="max-w-[220px] truncate font-serif font-medium text-ink sm:max-w-[340px]">
-                {focusedItem.quote.source || "一句私藏"}
-              </span>
-              <span aria-hidden="true" className="text-ink/25">
-                ·
-              </span>
-              <span className="text-ink/55"># {focusedItem.quote.tag}</span>
-              {onStar && (
-                <button
-                  type="button"
-                  aria-label={focusedItem.quote.favorite ? "取消星标" : "加入星标"}
-                  onClick={() => onStar(focusedItem.quote)}
-                  className={cn(
-                    "ml-1 inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/85 backdrop-blur-sm transition-colors",
-                    focusedItem.quote.favorite
-                      ? "border-klein/35 text-klein"
-                      : "text-ink/45 hover:border-klein/35 hover:text-klein",
-                  )}
-                >
-                  <StarIcon size={12} filled={focusedItem.quote.favorite} />
-                </button>
-              )}
-              {onEdit && (
-                <button
-                  type="button"
-                  onClick={() => onEdit(focusedItem.quote)}
-                  className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-ink/12 bg-paper/85 px-2.5 text-[10.5px] tracking-[0.04em] text-ink/70 backdrop-blur-sm transition-colors hover:border-klein/35 hover:text-klein"
-                >
-                  编辑
-                  <ArrowUpRightIcon size={10} />
-                </button>
-              )}
-            </div>
+            focusedItem.kind === "quote" ? (
+              <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-[11.5px] tracking-[0.04em] text-ink/75">
+                <span className="font-display text-[12px] tracking-[0.12em] text-ink/50 tabular-nums">
+                  {String(focusedIndex + 1).padStart(2, "0")} /{" "}
+                  {String(items.length).padStart(2, "0")}
+                </span>
+                <span aria-hidden="true" className="text-ink/25">
+                  ·
+                </span>
+                <span className="max-w-[220px] truncate font-serif font-medium text-ink sm:max-w-[340px]">
+                  {focusedItem.quote.source || "一句私藏"}
+                </span>
+                <span aria-hidden="true" className="text-ink/25">
+                  ·
+                </span>
+                <span className="text-ink/55"># {focusedItem.quote.tag}</span>
+                {onStar && (
+                  <button
+                    type="button"
+                    aria-label={focusedItem.quote.favorite ? "取消星标" : "加入星标"}
+                    onClick={() => onStar(focusedItem.quote)}
+                    className={cn(
+                      "ml-1 inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/85 backdrop-blur-sm transition-colors",
+                      focusedItem.quote.favorite
+                        ? "border-klein/35 text-klein"
+                        : "text-ink/45 hover:border-klein/35 hover:text-klein",
+                    )}
+                  >
+                    <StarIcon size={12} filled={focusedItem.quote.favorite} />
+                  </button>
+                )}
+                {onEdit && (
+                  <button
+                    type="button"
+                    onClick={() => onEdit(focusedItem.quote)}
+                    className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-ink/12 bg-paper/85 px-2.5 text-[10.5px] tracking-[0.04em] text-ink/70 backdrop-blur-sm transition-colors hover:border-klein/35 hover:text-klein"
+                  >
+                    编辑
+                    <ArrowUpRightIcon size={10} />
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-[11.5px] tracking-[0.04em] text-ink/75">
+                <span className="font-display text-[12px] tracking-[0.12em] text-ink/50 tabular-nums">
+                  {String(focusedIndex + 1).padStart(2, "0")} /{" "}
+                  {String(items.length).padStart(2, "0")}
+                </span>
+                <span aria-hidden="true" className="text-ink/25">
+                  ·
+                </span>
+                <span className="max-w-[220px] truncate font-serif font-medium text-ink sm:max-w-[340px]">
+                  {focusedItem.clip.source || focusedItem.clip.caption || "一张图摘"}
+                </span>
+                <span aria-hidden="true" className="text-ink/25">
+                  ·
+                </span>
+                <span className="text-ink/55">{focusedItem.clip.tag}</span>
+                {onToggleClipStar && (
+                  <button
+                    type="button"
+                    aria-label={focusedItem.clip.favorite ? "取消星标" : "加入星标"}
+                    onClick={() => onToggleClipStar(focusedItem.clip)}
+                    className={cn(
+                      "ml-1 inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/85 backdrop-blur-sm transition-colors",
+                      focusedItem.clip.favorite
+                        ? "border-klein/35 text-klein"
+                        : "text-ink/45 hover:border-klein/35 hover:text-klein",
+                    )}
+                  >
+                    <StarIcon size={12} filled={focusedItem.clip.favorite} />
+                  </button>
+                )}
+                {onInspectClip && (
+                  <button
+                    type="button"
+                    onClick={() => onInspectClip(focusedItem.clip)}
+                    className="inline-flex h-7 items-center gap-1 rounded-[4px] bg-klein px-2.5 text-[10.5px] tracking-[0.04em] text-paper transition-colors hover:bg-klein-deep"
+                  >
+                    明信片查看
+                    <ArrowUpRightIcon size={10} />
+                  </button>
+                )}
+              </div>
+            )
           ) : (
             <p className="text-[11px] tracking-[0.04em] text-ink/45">
-              拖拽画布自由漫游 · 单击书摘放大聚焦 · Esc 返回全景
+              {isClipsMode
+                ? "拖拽画布自由漫游 · 单击图片以明信片呈现"
+                : "拖拽画布自由漫游 · 单击书摘放大聚焦 · Esc 返回全景"}
             </p>
           )}
         </div>

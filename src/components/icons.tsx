@@ -313,3 +313,21 @@ export function KeyIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function PenIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="m16.5 3.5 4 4L8 20H4v-4L16.5 3.5Z" />
+      <path d="m13.5 6.5 4 4" />
+    </svg>
+  );
+}
+
+export function UndoIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </svg>
+  );
+}

@@ -4,6 +4,7 @@ import GalleryWall from "./components/GalleryWall";
 import QuoteLightbox from "./components/QuoteLightbox";
 import QuoteArtwork from "./components/QuoteArtwork";
 import SpatialCanvas from "./components/SpatialCanvas";
+import ImageClipsBoard from "./components/ImageClipsBoard";
 import Studio from "./components/Studio";
 import { PasscodeGate, PasscodeModal } from "./components/PasscodeGate";
 import {
@@ -13,6 +14,7 @@ import {
   CardsIcon,
   CloseIcon,
   GridIcon,
+  ImageIcon,
   KeyIcon,
   LockIcon,
   PlusIcon,
@@ -34,6 +36,11 @@ import {
   type Quote,
   type QuoteTag,
 } from "./data/quotes";
+import {
+  loadImageClips,
+  saveImageClips,
+  type ImageClip,
+} from "./data/imageClips";
 import { cn } from "./utils/cn";
 import { formatCalendarInfo, useLiveDate } from "./utils/date";
 import { clearUnlockState, loadUnlockState } from "./utils/passcode";
@@ -78,6 +85,7 @@ export default function App() {
 
 function UnlockedApp({ onLock }: { onLock: () => void }) {
   const [quotes, setQuotes] = useState<Quote[]>(loadQuotes);
+  const [clips, setClips] = useState<ImageClip[]>(loadImageClips);
   const [activeNav, setActiveNav] = useState<NavId>("all");
   const [activeTag, setActiveTag] = useState<QuoteTag | null>(null);
   const [query, setQuery] = useState("");
@@ -116,6 +124,12 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
     }
   }, [quotes, notify]);
 
+  useEffect(() => {
+    if (!saveImageClips(clips)) {
+      notify("本地存储空间已满，新增图片仅在当前会话保留");
+    }
+  }, [clips, notify]);
+
   const visible = useMemo(() => {
     let list = quotes;
     if (activeNav === "starred") list = list.filter((quote) => quote.favorite);
@@ -134,6 +148,7 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
     all: quotes.length,
     starred: quotes.filter((quote) => quote.favorite).length,
     film: quotes.filter((quote) => quote.tag === "电影台词").length,
+    clips: clips.length,
     week: quotes.length,
   };
 
@@ -200,7 +215,7 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
       setQuery("");
       setView("carousel");
       setCarouselIndex(Math.max(pickIndex, 0));
-      notify(`随机翻到 · ${pick.text.slice(0, 12)}`);
+      notify(`随机翻到 · ${(pick.text || "手写一句").slice(0, 12)}`);
       window.setTimeout(() => {
         document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 80);
@@ -217,6 +232,35 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
     );
     notify(next ? "已放进星标 · 喜欢就多看一眼" : "已从星标里取下");
   };
+
+  const handleAddClips = useCallback((newClips: ImageClip[]) => {
+    setClips((current) => [...newClips, ...current]);
+  }, []);
+
+  const handleUpdateClip = useCallback((updated: ImageClip) => {
+    setClips((current) =>
+      current.map((clip) => (clip.id === updated.id ? updated : clip)),
+    );
+  }, []);
+
+  const handleDeleteClip = useCallback(
+    (id: string) => {
+      setClips((current) => current.filter((clip) => clip.id !== id));
+      notify("已从本地移除这张图片");
+    },
+    [notify],
+  );
+
+  const handleToggleClipStar = useCallback(
+    (clip: ImageClip) => {
+      const next = !clip.favorite;
+      setClips((current) =>
+        current.map((item) => (item.id === clip.id ? { ...item, favorite: next } : item)),
+      );
+      notify(next ? "已放进图摘星标" : "已从星标取下");
+    },
+    [notify],
+  );
 
   const openStudio = (quote?: Quote) => {
     setStudio({
@@ -243,8 +287,9 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
   };
 
   const handleCopy = async (quote: Quote) => {
+    const content = quote.text || (quote.handwritingStrokes?.length ? "手写一句" : "");
     try {
-      await navigator.clipboard.writeText(`${quote.text}\n—— ${quote.source || "一句私藏"}`);
+      await navigator.clipboard.writeText(`${content}\n—— ${quote.source || "一句私藏"}`);
       notify("已复制这句话");
     } catch {
       notify("复制没有成功，请手动选中文字");
@@ -368,7 +413,9 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
                   setQuery(event.target.value);
                   setCarouselIndex(0);
                 }}
-                placeholder="搜索一句、一部电影…"
+                placeholder={
+                  activeNav === "clips" ? "搜索图摘备注、来源…" : "搜索一句、一部电影…"
+                }
                 className="h-[34px] w-full rounded-[4px] border border-ink/10 bg-white/50 pl-8 pr-8 text-[11px] tracking-[0.03em] text-ink/75 outline-none transition-colors placeholder:text-ink/28 focus:border-klein/40 focus:bg-white/80"
                 aria-label="搜索小句"
               />
@@ -399,7 +446,9 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
                     setQuery(event.target.value);
                     setCarouselIndex(0);
                   }}
-                  placeholder="搜索一句、一部电影…"
+                  placeholder={
+                    activeNav === "clips" ? "搜索图摘备注、来源…" : "搜索一句、一部电影…"
+                  }
                   aria-label="搜索小句"
                   className="h-[34px] w-[226px] rounded-[4px] border border-ink/10 bg-white/50 pl-8 pr-12 text-[11px] tracking-[0.03em] text-ink/75 outline-none transition-[width,border-color,background-color] placeholder:text-ink/28 focus:w-[258px] focus:border-klein/40 focus:bg-white/80"
                 />
@@ -471,6 +520,8 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
                     <StarIcon size={11} filled={isActive} />
                   ) : item.id === "film" ? (
                     <BookmarkIcon size={11} />
+                  ) : item.id === "clips" ? (
+                    <ImageIcon size={11} />
                   ) : item.id === "random" ? (
                     <ShuffleIcon size={11} />
                   ) : (
@@ -482,6 +533,19 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
             })}
           </div>
 
+          {activeNav === "clips" ? (
+            <ImageClipsBoard
+              clips={clips}
+              searchQuery={query}
+              onAddClips={handleAddClips}
+              onUpdateClip={handleUpdateClip}
+              onDeleteClip={handleDeleteClip}
+              onToggleStar={handleToggleClipStar}
+              onLock={onLock}
+              onToast={notify}
+            />
+          ) : (
+            <>
           {/* Editorial header */}
           <div className="flex flex-col gap-6 pb-6 pt-7 sm:pt-9 md:flex-row md:items-end md:justify-between">
             <div className="min-w-0">
@@ -837,7 +901,7 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
                         </span>
                       </div>
                       <p className="mt-4 font-serif text-[17px] font-normal leading-[1.9] tracking-[0.03em] text-ink/85">
-                        「{currentQuote.text}」
+                        「{currentQuote.text || (currentQuote.handwritingStrokes?.length ? "（手写一句）" : "（空白的一句）")}」
                       </p>
                       <div className="mt-4 flex items-center gap-2 font-serif text-[10px] tracking-[0.06em] text-ink/42">
                         <span className="h-px w-4 bg-ink/20" />
@@ -919,6 +983,8 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
               </div>
             )}
           </section>
+            </>
+          )}
 
           <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.08] pb-4 pt-5">
             <p className="flex items-center gap-2 text-[8.5px] uppercase tracking-[0.18em] text-ink/28">

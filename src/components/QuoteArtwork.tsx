@@ -1,6 +1,13 @@
 import { forwardRef, useEffect, useState, type CSSProperties, type PointerEvent } from "react";
-import type { BgArtEffect, Quote } from "../data/quotes";
+import {
+  resolveAspectCss,
+  type BgArtEffect,
+  type HandwrittenStroke,
+  type Quote,
+  type StrokePoint,
+} from "../data/quotes";
 import Calligraphy from "./Calligraphy";
+import HandwritingLayer from "./HandwritingLayer";
 import { cn } from "../utils/cn";
 
 interface QuoteArtworkProps {
@@ -13,6 +20,11 @@ interface QuoteArtworkProps {
   dragging?: boolean;
   exporting?: boolean;
   compact?: boolean;
+  handwritingActive?: boolean;
+  activeStroke?: HandwrittenStroke | null;
+  onStrokeStart?: (point: StrokePoint) => void;
+  onStrokeMove?: (point: StrokePoint) => void;
+  onStrokeEnd?: () => void;
   className?: string;
 }
 
@@ -453,6 +465,11 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
     dragging = false,
     exporting = false,
     compact = false,
+    handwritingActive = false,
+    activeStroke = null,
+    onStrokeStart,
+    onStrokeMove,
+    onStrokeEnd,
     className,
   },
   ref,
@@ -622,56 +639,69 @@ const QuoteArtwork = forwardRef<HTMLDivElement, QuoteArtworkProps>(function Quot
       {/* Background Art Overlay (Engraving / Halftone / Duotone / Fade / Vignette) */}
       <BackgroundArtOverlay effect={quote.bgArtEffect ?? "none"} />
 
-      <div
-        onPointerDown={onTextPointerDown}
-        onPointerMove={onTextPointerMove}
-        onPointerUp={onTextPointerUp}
-        onPointerCancel={onTextPointerUp}
-        className={cn(
-          "absolute flex flex-col justify-center",
-          alignItemsClass,
-          editable && "group/text cursor-grab active:cursor-grabbing",
-          editable && dragging && "cursor-grabbing",
+      {!quote.hideTypedText &&
+        !(quote.text.trim().length === 0 && ((quote.handwritingStrokes?.length ?? 0) > 0 || Boolean(activeStroke) || handwritingActive)) && (
+          <div
+            onPointerDown={onTextPointerDown}
+            onPointerMove={onTextPointerMove}
+            onPointerUp={onTextPointerUp}
+            onPointerCancel={onTextPointerUp}
+            className={cn(
+              "absolute flex flex-col justify-center",
+              alignItemsClass,
+              editable && !handwritingActive && "group/text cursor-grab active:cursor-grabbing",
+              editable && !handwritingActive && dragging && "cursor-grabbing",
+            )}
+            style={textStyle}
+          >
+            {editable && dragging && !exporting && (
+              <span className="pointer-events-none absolute -inset-3 border border-dashed border-[#1D3587]/55">
+                <span className="absolute -left-[2.5px] -top-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
+                <span className="absolute -right-[2.5px] -top-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
+                <span className="absolute -bottom-[2.5px] -left-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
+                <span className="absolute -bottom-[2.5px] -right-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
+              </span>
+            )}
+            <Calligraphy
+              text={quote.text}
+              brush={quote.brush}
+              wander={quote.wander}
+              density={quote.density}
+              thickness={quote.thickness}
+              color={color}
+              aspectRatio={quote.aspectRatio}
+              fontFamily={quote.fontFamily}
+              fontSize={quote.fontSize}
+              letterSpacing={quote.letterSpacing}
+              lineHeight={quote.lineHeight}
+              fontWeight={quote.fontWeight}
+              textAlign={quote.textAlign}
+              scatter={quote.scatter}
+              effectFeibai={quote.effectFeibai}
+              effectRoughness={quote.effectRoughness}
+              effectInkBleed={quote.effectInkBleed}
+              effectGlow={quote.effectGlow}
+              effectGhost={quote.effectGhost}
+              effectMisprint={quote.effectMisprint}
+              effectStroke={quote.effectStroke}
+              placeholder={editable ? "写下一句，想记住的话" : "（空白的一句）"}
+            />
+          </div>
         )}
-        style={textStyle}
-      >
-        {editable && dragging && !exporting && (
-          <span className="pointer-events-none absolute -inset-3 border border-dashed border-[#1D3587]/55">
-            <span className="absolute -left-[2.5px] -top-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
-            <span className="absolute -right-[2.5px] -top-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
-            <span className="absolute -bottom-[2.5px] -left-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
-            <span className="absolute -bottom-[2.5px] -right-[2.5px] h-[4px] w-[4px] bg-[#1D3587]" />
-          </span>
-        )}
-        <Calligraphy
-          text={quote.text}
-          brush={quote.brush}
-          wander={quote.wander}
-          density={quote.density}
-          thickness={quote.thickness}
-          color={color}
-          aspectRatio={quote.aspectRatio}
-          fontFamily={quote.fontFamily}
-          fontSize={quote.fontSize}
-          letterSpacing={quote.letterSpacing}
-          lineHeight={quote.lineHeight}
-          fontWeight={quote.fontWeight}
-          textAlign={quote.textAlign}
-          scatter={quote.scatter}
-          effectFeibai={quote.effectFeibai}
-          effectRoughness={quote.effectRoughness}
-          effectInkBleed={quote.effectInkBleed}
-          effectGlow={quote.effectGlow}
-          effectGhost={quote.effectGhost}
-          effectMisprint={quote.effectMisprint}
-          effectStroke={quote.effectStroke}
-          placeholder={editable ? "写下一句，想记住的话" : "（空白的一句）"}
-        />
-      </div>
 
-      {quote.text.trim().length === 0 && !editable && (
-        <div className="absolute inset-0 z-10" />
-      )}
+      <HandwritingLayer
+        strokes={quote.handwritingStrokes ?? []}
+        activeStroke={activeStroke}
+        aspectCss={resolveAspectCss(quote)}
+        interactive={handwritingActive}
+        onStrokeStart={onStrokeStart}
+        onStrokeMove={onStrokeMove}
+        onStrokeEnd={onStrokeEnd}
+      />
+
+      {quote.text.trim().length === 0 &&
+        (quote.handwritingStrokes?.length ?? 0) === 0 &&
+        !editable && <div className="absolute inset-0 z-10" />}
 
       {!compact && (
         <>

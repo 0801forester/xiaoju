@@ -16,6 +16,9 @@ function shortLabel(quote: Quote): string {
   if (clean.length > 0) {
     return clean.length > 10 ? `${clean.slice(0, 10)}…` : clean;
   }
+  if (quote.handwritingStrokes && quote.handwritingStrokes.length > 0) {
+    return quote.source || "手写一句";
+  }
   return quote.source || "未命名句";
 }
 
@@ -360,7 +363,8 @@ export default function GalleryWall({
                     className="min-w-0 flex-1 text-left"
                   >
                     <p className="truncate font-serif text-[14px] text-ink/85 group-hover:text-klein">
-                      {quote.text || "（空白的一句）"}
+                      {quote.text ||
+                        (quote.handwritingStrokes?.length ? "（手写一句）" : "（空白的一句）")}
                     </p>
                     <p className="mt-1 flex items-center gap-2 text-[10.5px] text-ink/42">
                       <span className="truncate">{quote.source || "未署名"}</span>

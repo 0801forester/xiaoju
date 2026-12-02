@@ -182,7 +182,7 @@ export default function QuoteLightbox({
               Archive inspection
             </p>
             <p className="mt-3 font-serif text-[18px] leading-[1.8] tracking-[0.03em] text-paper/95">
-              「{quote.text || "（空白的一句）"}」
+              「{quote.text || (quote.handwritingStrokes?.length ? "（手写一句）" : "（空白的一句）")}」
             </p>
             <p className="mt-3 font-serif text-[12px] tracking-[0.06em] text-paper/60">
               —— {quote.source || "一句私藏"}
