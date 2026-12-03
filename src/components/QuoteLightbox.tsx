@@ -3,7 +3,6 @@ import { toPng } from "html-to-image";
 import { BRUSHES, resolveAspectCss, type Quote } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
 import HoloCard from "./HoloCard";
-import HoloPresetBar from "./HoloPresetBar";
 import {
   ArrowUpRightIcon,
   ChevronLeftIcon,
@@ -190,8 +189,6 @@ export default function QuoteLightbox({
               ) : null}
             </div>
           </div>
-
-          <HoloPresetBar variant="dark" />
 
           <div className="flex flex-col gap-2.5">
             <button

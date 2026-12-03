@@ -5,6 +5,7 @@ import {
   type CardAspectRatio,
   type FontFamilyKind,
   type TextAlignKind,
+  type TextFinishKind,
 } from "../data/quotes";
 import { cn } from "../utils/cn";
 
@@ -23,6 +24,8 @@ interface CalligraphyProps {
   fontWeight?: number;
   textAlign?: TextAlignKind;
   scatter?: number;
+  textFinish?: TextFinishKind;
+  effectTextShimmer?: number;
   effectFeibai?: number;
   effectRoughness?: number;
   effectInkBleed?: number;
@@ -32,6 +35,62 @@ interface CalligraphyProps {
   effectStroke?: number;
   placeholder?: string;
   className?: string;
+}
+
+function buildTextFinishStyle(
+  finish: TextFinishKind | undefined,
+  shimmer: number,
+): CSSProperties | undefined {
+  if (!finish || finish === "none") return undefined;
+  const sat = (0.75 + (Math.max(0, Math.min(100, shimmer)) / 100) * 0.55).toFixed(2);
+  let backgroundImage = "";
+  let backgroundSize = "240% 240%";
+
+  switch (finish) {
+    case "holo-prism":
+      backgroundImage =
+        "linear-gradient(var(--angle, 128deg), #38bdf8 0%, #f472b6 22%, #fde047 44%, #34d399 66%, #a78bfa 86%, #38bdf8 100%)";
+      backgroundSize = "280% 280%";
+      break;
+    case "gradient-aurora":
+      backgroundImage =
+        "linear-gradient(var(--angle, 128deg), #22d3ee 0%, #34d399 36%, #60a5fa 68%, #c084fc 100%)";
+      backgroundSize = "240% 240%";
+      break;
+    case "gradient-sunset":
+      backgroundImage =
+        "linear-gradient(var(--angle, 128deg), #f43f5e 0%, #fb923c 35%, #fbbf24 68%, #ec4899 100%)";
+      backgroundSize = "240% 240%";
+      break;
+    case "whitegold":
+      backgroundImage =
+        "linear-gradient(var(--angle, 128deg), #b88c38 0%, #f8e5b2 28%, #fffdf5 48%, #d6b15c 68%, #fff7df 100%)";
+      backgroundSize = "250% 250%";
+      break;
+    case "platinum":
+      backgroundImage =
+        "linear-gradient(var(--angle, 128deg), #64748b 0%, #e2e8f0 26%, #ffffff 48%, #94a3b8 66%, #f8fafc 100%)";
+      backgroundSize = "250% 250%";
+      break;
+    case "diamond":
+      backgroundImage =
+        "linear-gradient(var(--angle, 128deg), #bae6fd 0%, #ffffff 24%, #f5d0fe 48%, #e0f2fe 68%, #ffffff 88%, #bae6fd 100%)";
+      backgroundSize = "260% 260%";
+      break;
+    default:
+      return undefined;
+  }
+
+  return {
+    backgroundImage,
+    backgroundSize,
+    backgroundPosition: "var(--bgx, 50%) var(--bgy, 50%)",
+    backgroundClip: "text",
+    WebkitBackgroundClip: "text",
+    color: "transparent",
+    WebkitTextFillColor: "transparent",
+    filter: `saturate(${sat})`,
+  };
 }
 
 function autoFontSize(text: string, brush: BrushKind, aspectRatio?: CardAspectRatio) {
@@ -163,6 +222,7 @@ function GlyphRun({
   wander,
   scatter,
   color,
+  textFinishStyle,
   isOverlay = false,
 }: {
   text: string;
@@ -170,6 +230,7 @@ function GlyphRun({
   wander: number;
   scatter: number;
   color: string;
+  textFinishStyle?: CSSProperties;
   isOverlay?: boolean;
 }) {
   const needsPerChar =
@@ -181,7 +242,14 @@ function GlyphRun({
     brush === "running";
 
   if (!needsPerChar) {
-    return <span className="whitespace-pre-wrap">{text}</span>;
+    return (
+      <span
+        className={cn("whitespace-pre-wrap", textFinishStyle && "xj-text-fx")}
+        style={textFinishStyle}
+      >
+        {text}
+      </span>
+    );
   }
 
   let charIdx = 0;
@@ -234,6 +302,7 @@ function GlyphRun({
         return (
           <span
             key={`${char}-${i}`}
+            className={!isCutoutChip && textFinishStyle ? "xj-text-fx" : undefined}
             style={{
               display: "inline-block",
               transform: `translate(${tx.toFixed(3)}em, ${ty.toFixed(3)}em) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
@@ -245,10 +314,18 @@ function GlyphRun({
                     borderRadius: "2px",
                     boxShadow: "0 2px 5px -2px rgba(28,25,23,0.22)",
                   }
-                : {}),
+                : textFinishStyle || {}),
             }}
           >
-            {char === " " ? "\u00a0" : char}
+            {isCutoutChip && textFinishStyle ? (
+              <span className="xj-text-fx" style={textFinishStyle}>
+                {char === " " ? "\u00a0" : char}
+              </span>
+            ) : char === " " ? (
+              "\u00a0"
+            ) : (
+              char
+            )}
           </span>
         );
       })}
@@ -455,6 +532,8 @@ export default function Calligraphy({
   fontWeight = 0,
   textAlign = "center",
   scatter = 0,
+  textFinish = "none",
+  effectTextShimmer = 80,
   effectFeibai = 0,
   effectRoughness = 0,
   effectInkBleed = 0,
@@ -540,6 +619,9 @@ export default function Calligraphy({
   const ghostOffset = 1.2 + (effectGhost / 100) * 6.5;
   const misprintOffset = 1 + (effectMisprint / 100) * 5.2;
 
+  const textFinishStyle =
+    !empty && !strokeIsHollow ? buildTextFinishStyle(textFinish, effectTextShimmer) : undefined;
+
   const mainTextStyle: CSSProperties = {
     ...textBaseStyle,
     transform:
@@ -547,6 +629,7 @@ export default function Calligraphy({
     filter: [
       effectRoughness > 0 ? `url(#${roughFilterId})` : "",
       brush === "dry" ? `contrast(${(1 + wander * 0.002).toFixed(3)})` : "",
+      textFinishStyle?.filter ?? "",
     ]
       .filter(Boolean)
       .join(" ") || undefined,
@@ -731,6 +814,7 @@ export default function Calligraphy({
               wander={wander}
               scatter={scatter}
               color={color}
+              textFinishStyle={textFinishStyle}
             />
           )}
         </p>

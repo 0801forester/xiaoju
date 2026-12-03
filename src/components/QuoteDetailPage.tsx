@@ -4,7 +4,6 @@ import { toPng } from "html-to-image";
 import { BRUSHES, resolveAspectCss, type Quote } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
 import HoloCard from "./HoloCard";
-import HoloPresetBar from "./HoloPresetBar";
 import {
   ArrowUpRightIcon,
   ChevronLeftIcon,
@@ -156,7 +155,6 @@ export default function QuoteDetailPage({
               <QuoteArtwork ref={artworkRef} quote={quote} exporting={exporting} />
             </HoloCard>
           </div>
-          <HoloPresetBar variant="dock" className="w-full max-w-[560px]" />
         </div>
 
         <aside className="flex flex-col justify-between gap-6 rounded-[4px] border border-ink/[0.08] bg-white/45 p-6 sm:p-8">

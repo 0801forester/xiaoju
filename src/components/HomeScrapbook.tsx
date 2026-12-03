@@ -14,7 +14,6 @@ import {
 import { deleteMediaBlob, extractIdbKey, isIdbMediaRef, useResolvedMediaUrl } from "../utils/mediaStore";
 import KleinEditorialHero from "./KleinEditorialHero";
 import HoloCard from "./HoloCard";
-import HoloPresetBar from "./HoloPresetBar";
 import {
   ArrowUpRightIcon,
   CloseIcon,
@@ -429,12 +428,9 @@ export default function HomeScrapbook({
         ref={collageSectionRef}
         className="relative z-10 mx-auto max-w-[1280px] px-5 pb-24 pt-14 sm:px-10 sm:pt-20 lg:px-16"
       >
-        <div className="mb-10 flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] pb-3.5 text-[12px] tracking-[0.14em] text-ink/45">
+        <div className="mb-10 flex items-center justify-between border-b border-ink/[0.08] pb-3.5 text-[12px] tracking-[0.14em] text-ink/45">
           <span>ARCHIVE · {quoteCount} QUOTES · {clipCount} CLIPS</span>
-          <div className="flex flex-wrap items-center gap-4">
-            <HoloPresetBar variant="compact" showTitle={false} />
-            <span className="hidden sm:inline">{SCRAPBOOK_CONFIG.corners.topRightTitle}</span>
-          </div>
+          <span className="hidden sm:inline">{SCRAPBOOK_CONFIG.corners.topRightTitle}</span>
         </div>
 
         {/* Band 1: Quiet Editorial Prompt + Editable Cutout Paper Airplane */}

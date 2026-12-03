@@ -49,6 +49,14 @@ export type BgArtEffect =
   | "vignette";
 
 export type TextAlignKind = "left" | "center" | "right";
+export type TextFinishKind =
+  | "none"
+  | "holo-prism"
+  | "gradient-aurora"
+  | "gradient-sunset"
+  | "whitegold"
+  | "platinum"
+  | "diamond";
 export type QuoteTag = "电影台词" | "碎碎念" | "治愈";
 
 export interface StrokePoint {
@@ -108,6 +116,8 @@ export interface Quote {
   scatter?: number; // 0 - 100
 
   // Advanced text effects
+  textFinish?: TextFinishKind;
+  effectTextShimmer?: number; // 0 - 100
   effectFeibai?: number; // 0 - 100
   effectRoughness?: number; // 0 - 100
   effectInkBleed?: number; // 0 - 100
@@ -318,6 +328,56 @@ export const TEXT_COLOR_PRESETS: { color: string; label: string }[] = [
   { color: "#4B6149", label: "苔绿" },
   { color: "#9B2C2C", label: "朱砂" },
   { color: "#78552B", label: "焦茶" },
+];
+
+export const TEXT_FINISHES: {
+  id: TextFinishKind;
+  label: string;
+  swatch: string;
+  desc: string;
+}[] = [
+  {
+    id: "none",
+    label: "纯色墨迹",
+    swatch: "linear-gradient(135deg, #292524 0%, #57534e 100%)",
+    desc: "保留单色手写墨迹质感",
+  },
+  {
+    id: "holo-prism",
+    label: "全息镭射字",
+    swatch: "linear-gradient(135deg, #67e8f9 0%, #f472b6 36%, #fde047 68%, #6ee7b7 100%)",
+    desc: "随卡面倾角折射流动虹彩",
+  },
+  {
+    id: "gradient-aurora",
+    label: "极光霓虹字",
+    swatch: "linear-gradient(135deg, #38bdf8 0%, #34d399 48%, #a78bfa 100%)",
+    desc: "青蓝与极光绿紫多色柔和渐变",
+  },
+  {
+    id: "gradient-sunset",
+    label: "晚霞流彩字",
+    swatch: "linear-gradient(135deg, #fb7185 0%, #fbbf24 52%, #f472b6 100%)",
+    desc: "玫瑰暖金日落渐变文字光泽",
+  },
+  {
+    id: "whitegold",
+    label: "白金烫印字",
+    swatch: "linear-gradient(135deg, #d6b66f 0%, #fffbeb 48%, #b78d3c 100%)",
+    desc: "温润香槟白金金属烫印光泽",
+  },
+  {
+    id: "platinum",
+    label: "铂金拉丝字",
+    swatch: "linear-gradient(135deg, #64748b 0%, #f8fafc 48%, #475569 100%)",
+    desc: "冷冽高反差银白钛铂金属字",
+  },
+  {
+    id: "diamond",
+    label: "碎钻晶闪字",
+    swatch: "linear-gradient(135deg, #e0f2fe 0%, #ffffff 36%, #f5d0fe 68%, #bae6fd 100%)",
+    desc: "冷白晶体高光切面折光字效",
+  },
 ];
 
 export const BRUSHES: {
@@ -535,6 +595,8 @@ export function createBlankQuote(): Quote {
     textColor: "",
     textAlign: "center",
     scatter: 0,
+    textFinish: "none",
+    effectTextShimmer: 80,
     effectFeibai: 0,
     effectRoughness: 0,
     effectInkBleed: 0,

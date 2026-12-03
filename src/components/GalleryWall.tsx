@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveAspectCss, type Quote } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
 import HoloCard from "./HoloCard";
+import HoloPresetBar from "./HoloPresetBar";
 import { ArrowUpRightIcon, EyeIcon, StarIcon } from "./icons";
 import { cn } from "../utils/cn";
 
@@ -170,6 +171,9 @@ export default function GalleryWall({
         </div>
       </div>
 
+      {/* Redesigned Holo Finish, Blend Mode & Intensity Bar (Gallery View Only) */}
+      {subMode === "gallery" && <HoloPresetBar className="mb-7" />}
+
       {/* Editorial 3-column layout matching reference gallery aesthetic */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[200px_minmax(0,1fr)_148px] xl:grid-cols-[225px_minmax(0,1fr)_164px]">
         {/* Left index rail */}
@@ -286,58 +290,58 @@ export default function GalleryWall({
                             onView(quote);
                           }
                         }}
-                        className={cn(
-                          "group relative w-full rounded-[2px] bg-paper shadow-[0_20px_50px_-28px_rgba(28,25,23,0.38)] ring-1 transition-shadow duration-300",
-                          isFocused || isHovered
-                            ? "ring-ink/15 shadow-[0_28px_70px_-30px_rgba(28,25,23,0.48)]"
-                            : "ring-ink/[0.07]",
-                        )}
+                        className="group relative w-full cursor-pointer"
                         style={{ aspectRatio: aspect }}
                       >
                         <HoloCard
                           tiltMax={7}
                           subtleRest
-                          innerClassName="overflow-hidden rounded-[2px]"
+                          innerClassName={cn(
+                            "overflow-hidden rounded-[2px] shadow-[0_20px_50px_-28px_rgba(28,25,23,0.38)] ring-1 transition-shadow duration-300",
+                            isFocused || isHovered
+                              ? "ring-ink/15 shadow-[0_28px_70px_-30px_rgba(28,25,23,0.48)]"
+                              : "ring-ink/[0.07]",
+                          )}
                         >
                           <QuoteArtwork quote={quote} />
+
+                          {/* Quiet hover/focus actions */}
+                          <div className="absolute right-3 top-3 z-40 flex items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+                            <button
+                              type="button"
+                              aria-label={quote.favorite ? "取消星标" : "加入星标"}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onStar(quote);
+                              }}
+                              className={cn(
+                                "flex h-8 w-8 items-center justify-center rounded-[3px] border border-white/35 bg-paper/90 backdrop-blur-sm transition-colors hover:bg-paper",
+                                quote.favorite ? "text-klein" : "text-ink/60 hover:text-klein",
+                              )}
+                            >
+                              <StarIcon size={13} filled={quote.favorite} />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="进入工作室编辑"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onEdit(quote);
+                              }}
+                              className="flex h-8 items-center gap-1 rounded-[3px] border border-white/35 bg-paper/90 px-2.5 text-[12px] tracking-[0.04em] text-ink/80 backdrop-blur-sm transition-colors hover:bg-paper hover:text-klein"
+                            >
+                              编辑
+                              <ArrowUpRightIcon size={11} />
+                            </button>
+                          </div>
+
+                          <div className="pointer-events-none absolute bottom-[15%] right-3 z-40 translate-y-1 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+                            <span className="inline-flex items-center gap-1.5 rounded-[3px] bg-paper/92 px-3 py-1.5 text-[12px] tracking-[0.05em] text-ink/80 shadow-sm backdrop-blur-sm">
+                              <EyeIcon size={12} />
+                              进入详情
+                            </span>
+                          </div>
                         </HoloCard>
-
-                        {/* Quiet hover/focus actions */}
-                        <div className="absolute right-3 top-3 z-40 flex items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
-                          <button
-                            type="button"
-                            aria-label={quote.favorite ? "取消星标" : "加入星标"}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              onStar(quote);
-                            }}
-                            className={cn(
-                              "flex h-8 w-8 items-center justify-center rounded-[3px] border border-white/35 bg-paper/90 backdrop-blur-sm transition-colors hover:bg-paper",
-                              quote.favorite ? "text-klein" : "text-ink/60 hover:text-klein",
-                            )}
-                          >
-                            <StarIcon size={13} filled={quote.favorite} />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="进入工作室编辑"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              onEdit(quote);
-                            }}
-                            className="flex h-8 items-center gap-1 rounded-[3px] border border-white/35 bg-paper/90 px-2.5 text-[12px] tracking-[0.04em] text-ink/80 backdrop-blur-sm transition-colors hover:bg-paper hover:text-klein"
-                          >
-                            编辑
-                            <ArrowUpRightIcon size={11} />
-                          </button>
-                        </div>
-
-                        <div className="pointer-events-none absolute bottom-[15%] right-3 z-40 translate-y-1 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-                          <span className="inline-flex items-center gap-1.5 rounded-[3px] bg-paper/92 px-3 py-1.5 text-[12px] tracking-[0.05em] text-ink/80 shadow-sm backdrop-blur-sm">
-                            <EyeIcon size={12} />
-                            进入详情
-                          </span>
-                        </div>
                       </div>
                     </div>
                   </div>

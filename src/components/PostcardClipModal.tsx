@@ -6,7 +6,6 @@ import {
 } from "../data/imageClips";
 import ClipMedia from "./ClipMedia";
 import HoloCard from "./HoloCard";
-import HoloPresetBar from "./HoloPresetBar";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -488,7 +487,6 @@ export default function PostcardClipModal({
               )}
             </div>
           </div>
-          <HoloPresetBar variant="dark" className="mt-4" />
         </div>
 
         {clips.length > 1 && (

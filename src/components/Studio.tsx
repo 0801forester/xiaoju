@@ -22,6 +22,7 @@ import {
   SOLID_COLOR_PRESETS,
   TAGS,
   TEXT_COLOR_PRESETS,
+  TEXT_FINISHES,
   type BrushKind,
   type HandwrittenStroke,
   type Quote,
@@ -31,7 +32,6 @@ import {
 } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
 import HoloCard from "./HoloCard";
-import HoloPresetBar from "./HoloPresetBar";
 import {
   AlignCenterIcon,
   AlignLeftIcon,
@@ -703,7 +703,7 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
             <div className="flex flex-1 flex-col items-center justify-center px-5 pb-5 sm:px-8 sm:pb-7">
               <div
                 className={cn(
-                  "relative w-full overflow-hidden rounded-[4px] shadow-[0_22px_50px_-26px_rgba(28,25,23,0.55)] ring-1 ring-ink/[0.07] transition-all duration-200",
+                  "relative w-full transition-all duration-200",
                   draft.aspectRatio === "9:16"
                     ? "max-w-[230px] sm:max-w-[258px] xl:max-w-[274px]"
                     : draft.aspectRatio === "16:9" || draft.aspectRatio === "3:2"
@@ -711,9 +711,6 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                       : draft.aspectRatio === "1:1"
                         ? "max-w-[300px] sm:max-w-[370px] xl:max-w-[395px]"
                         : "max-w-[292px] sm:max-w-[352px] lg:max-w-[368px] xl:max-w-[390px]",
-                  dragging && "ring-1 ring-klein/50",
-                  handwritingMode && "ring-1 ring-klein/55",
-                  dropActive && "ring-2 ring-klein",
                 )}
                 style={{ aspectRatio: resolveAspectCss(draft) }}
               >
@@ -722,7 +719,12 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                   enableTilt={!handwritingMode && !dragging}
                   disabled={exporting}
                   subtleRest
-                  innerClassName="overflow-hidden rounded-[4px]"
+                  innerClassName={cn(
+                    "overflow-hidden rounded-[4px] shadow-[0_22px_50px_-26px_rgba(28,25,23,0.55)] ring-1 ring-ink/[0.07] transition-shadow duration-200",
+                    dragging && "ring-1 ring-klein/50",
+                    handwritingMode && "ring-1 ring-klein/55",
+                    dropActive && "ring-2 ring-klein",
+                  )}
                 >
                   <QuoteArtwork
                     ref={previewRef}
@@ -739,14 +741,14 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                     onTextPointerMove={handlePointerMove}
                     onTextPointerUp={() => setDragging(false)}
                   />
+                  {draft.text.trim().length === 0 && !hasHandwriting && !handwritingMode && (
+                    <div className="pointer-events-none absolute inset-x-[10%] bottom-[18%] z-40 text-center">
+                      <span className="inline-block rounded-[4px] bg-paper/85 px-2 py-1 text-[8.5px] tracking-[0.08em] text-ink/45 backdrop-blur-sm">
+                        在右侧写下第一句，或切到「手写」直接书写
+                      </span>
+                    </div>
+                  )}
                 </HoloCard>
-                {draft.text.trim().length === 0 && !hasHandwriting && !handwritingMode && (
-                  <div className="pointer-events-none absolute inset-x-[10%] bottom-[18%] z-40 text-center">
-                    <span className="inline-block rounded-[4px] bg-paper/85 px-2 py-1 text-[8.5px] tracking-[0.08em] text-ink/45 backdrop-blur-sm">
-                      在右侧写下第一句，或切到「手写」直接书写
-                    </span>
-                  </div>
-                )}
               </div>
               <div className="mt-4 flex w-full max-w-[440px] items-center justify-between px-0.5 text-[8.5px] tracking-[0.08em] text-ink/35">
                 <span>POSTER · {draft.aspectRatio ?? "4:5"}</span>
@@ -760,12 +762,6 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                         : "小句 · 私人收藏"}
                 </span>
                 <span>XI AO JU</span>
-              </div>
-              <div className="mt-2.5 flex w-full max-w-[440px] items-center justify-between gap-2 rounded-[4px] border border-ink/[0.07] bg-paper/65 px-3 py-1.5">
-                <span className="shrink-0 text-[10px] tracking-[0.08em] text-ink/50">
-                  卡面镭射
-                </span>
-                <HoloPresetBar variant="compact" showTitle={false} />
               </div>
             </div>
           </section>
@@ -1820,6 +1816,66 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                     <div>
                       <SectionLabel
                         index="08"
+                        title="文字质感与镭射字效"
+                        en="Holo & Metallic FX"
+                        right={
+                          (draft.textFinish ?? "none") !== "none" ? (
+                            <button
+                              type="button"
+                              onClick={() => patch({ textFinish: "none" })}
+                              className="inline-flex items-center gap-1 text-[9.5px] text-ink/40 hover:text-klein"
+                            >
+                              <RefreshIcon size={10} />
+                              还原纯色
+                            </button>
+                          ) : undefined
+                        }
+                      />
+                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                        {TEXT_FINISHES.map((finish) => {
+                          const active = (draft.textFinish ?? "none") === finish.id;
+                          return (
+                            <button
+                              key={finish.id}
+                              type="button"
+                              onClick={() => patch({ textFinish: finish.id })}
+                              title={finish.desc}
+                              className={cn(
+                                "flex items-center gap-2 rounded-[4px] border px-2 py-2 text-left transition-colors",
+                                active
+                                  ? "border-klein bg-klein/[0.06] text-klein"
+                                  : "border-ink/12 text-ink/65 hover:border-ink/28",
+                              )}
+                            >
+                              <span
+                                className="h-4 w-4 shrink-0 rounded-full ring-1 ring-ink/15"
+                                style={{ background: finish.swatch }}
+                              />
+                              <span className="truncate text-[10.5px] tracking-[0.02em]">
+                                {finish.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {(draft.textFinish ?? "none") !== "none" && (
+                        <div className="mt-3">
+                          <Slider
+                            id="fx-text-shimmer"
+                            label="文字流光饱和度"
+                            value={draft.effectTextShimmer ?? 80}
+                            min={0}
+                            max={100}
+                            display={`${draft.effectTextShimmer ?? 80}%`}
+                            onChange={(effectTextShimmer) => patch({ effectTextShimmer })}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="border-t border-ink/[0.08] pt-4">
+                      <SectionLabel
+                        index="09"
                         title="进阶字效"
                         en="Ink & Print FX"
                         right={
@@ -1827,6 +1883,7 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                             type="button"
                             onClick={() =>
                               patch({
+                                textFinish: "none",
                                 effectFeibai: 0,
                                 effectRoughness: 0,
                                 effectInkBleed: 0,
@@ -1914,7 +1971,7 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
 
                     <div className="border-t border-ink/[0.08] pt-4">
                       <SectionLabel
-                        index="09"
+                        index="10"
                         title="笔触微调"
                         en="Fine tune"
                         right={<SlidersIcon size={14} className="text-ink/30" />}

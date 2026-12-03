@@ -10,7 +10,6 @@ import {
 import QuoteArtwork from "./QuoteArtwork";
 import ClipMedia from "./ClipMedia";
 import HoloCard from "./HoloCard";
-import HoloPresetBar from "./HoloPresetBar";
 import { cn } from "../utils/cn";
 import {
   ArrowUpRightIcon,
@@ -922,14 +921,7 @@ export default function SpatialCanvas({
                     opacity: stageOpacity,
                     filter: stageBlur > 0.05 ? `blur(${stageBlur.toFixed(2)}px)` : "none",
                   }}
-                  className={cn(
-                    "relative h-full w-full overflow-hidden rounded-[3px] transition-[transform,opacity,filter,box-shadow] duration-700 ease-out will-change-transform",
-                    isFocused
-                      ? "shadow-[0_36px_84px_-24px_rgba(28,25,23,0.34)] ring-1 ring-ink/[0.14]"
-                      : item.depth > 1.03
-                        ? "shadow-[0_24px_54px_-22px_rgba(28,25,23,0.28)] ring-1 ring-ink/[0.09] group-hover:shadow-[0_32px_68px_-22px_rgba(28,25,23,0.34)]"
-                        : "shadow-[0_14px_38px_-22px_rgba(28,25,23,0.18)] ring-1 ring-ink/[0.07] group-hover:shadow-[0_24px_56px_-22px_rgba(28,25,23,0.28)]",
-                  )}
+                  className="relative h-full w-full transition-[transform,opacity,filter] duration-700 ease-out will-change-transform"
                 >
                   <div
                     className={cn(
@@ -941,7 +933,14 @@ export default function SpatialCanvas({
                       tiltMax={isFocused ? 9 : 7}
                       enableTilt={!isDragging}
                       subtleRest={!isFocused}
-                      innerClassName="overflow-hidden rounded-[3px]"
+                      innerClassName={cn(
+                        "overflow-hidden rounded-[3px] transition-shadow duration-700",
+                        isFocused
+                          ? "shadow-[0_36px_84px_-24px_rgba(28,25,23,0.34)] ring-1 ring-ink/[0.14]"
+                          : item.depth > 1.03
+                            ? "shadow-[0_24px_54px_-22px_rgba(28,25,23,0.28)] ring-1 ring-ink/[0.09] group-hover:shadow-[0_32px_68px_-22px_rgba(28,25,23,0.34)]"
+                            : "shadow-[0_14px_38px_-22px_rgba(28,25,23,0.18)] ring-1 ring-ink/[0.07] group-hover:shadow-[0_24px_56px_-22px_rgba(28,25,23,0.28)]",
+                      )}
                     >
                       {item.kind === "quote" ? (
                         <QuoteArtwork quote={item.quote} />
@@ -1202,18 +1201,15 @@ export default function SpatialCanvas({
           )}
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-3">
-          {focusedItem && (
+        {focusedItem && (
+          <div className="pointer-events-auto flex items-center gap-3">
             <p className="hidden text-[12px] tracking-[0.04em] text-ink/50 xl:block">
               {focusedItem.kind === "clip"
                 ? "再次单击返回拼贴全景 · 双击打开明信片"
                 : "再次点击或按 Esc 返回拼贴全景"}
             </p>
-          )}
-          <div className="rounded-[4px] border border-ink/12 bg-paper/90 px-2.5 py-1 shadow-sm backdrop-blur-md">
-            <HoloPresetBar variant="compact" showTitle={false} />
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

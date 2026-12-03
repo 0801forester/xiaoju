@@ -23,7 +23,6 @@ import ClipMedia from "./ClipMedia";
 import PostcardClipModal from "./PostcardClipModal";
 import SpatialCanvas from "./SpatialCanvas";
 import HoloCard from "./HoloCard";
-import HoloPresetBar from "./HoloPresetBar";
 import { cn } from "../utils/cn";
 import { formatShortDate } from "../utils/date";
 import { extractIdbKey, getMediaBlob, isIdbMediaRef } from "../utils/mediaStore";
@@ -596,11 +595,10 @@ export default function ImageClipsBoard({
           </div>
         ) : (
           <>
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-4 flex items-center justify-between">
               <p className="text-[11.5px] uppercase tracking-[0.16em] text-ink/45">
-                Clip wall · 悬停卡面可折射镭射光感
+                Clip wall · 手写图摘墙
               </p>
-              <HoloPresetBar variant="compact" showTitle={false} />
             </div>
             <div className="columns-1 gap-5 sm:columns-2 xl:columns-3">
               {visibleClips.map((clip) => {
