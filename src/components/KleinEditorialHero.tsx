@@ -94,34 +94,34 @@ export default function KleinEditorialHero({
   return (
     <section
       aria-label="全屏主页封面与导航"
-      className="relative min-h-[100dvh] w-full overflow-hidden bg-[#152B31] text-[#FAF9F6]"
+      className="relative min-h-[100dvh] w-full overflow-hidden bg-[#0A1D54] text-[#FAF9F6]"
     >
-      {/* Full-bleed background illustration (Image 1 bundled via Vite) */}
+      {/* Full-bleed cobalt hillside illustration bundled via Vite */}
       {!bgFailed && (
         <img
           src={banner.backgroundImage}
-          alt="林间山丘手账风景版画全屏背景"
+          alt="深蓝夜色山丘手账版画全屏背景"
           referrerPolicy="no-referrer"
           onError={() => setBgFailed(true)}
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_56%]"
         />
       )}
 
-      {/* Refined contrast scrim preserving hillside texture and figure silhouettes */}
+      {/* Refined contrast scrim keeping the cobalt night sky and icy hillside crisp */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B1D22]/72 via-[#10262C]/54 to-[#08161B]/72"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#061238]/62 via-[#091B4E]/32 to-[#051032]/58"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09181D]/68 via-transparent to-[#09181D]/35"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050E2B]/72 via-transparent to-[#050E2B]/30"
       />
 
-      {/* Full-screen Split Architectural Layout matching Image 2 */}
+      {/* Full-screen Split Architectural Layout */}
       <div className="relative z-10 grid min-h-[100dvh] grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[288px_minmax(0,1fr)]">
         {/* Left Vertical Menu Sidebar with right hairline */}
-        <aside className="flex flex-col justify-between border-b border-[#FAF9F6]/18 lg:border-b-0 lg:border-r lg:border-[#FAF9F6]/22">
-          {/* Top-left brand lockup + mobile menu button */}
+        <aside className="flex flex-col justify-between border-b border-[#FAF9F6]/20 lg:border-b-0 lg:border-r lg:border-[#FAF9F6]/22">
+          {/* Top-left brand lockup (white seal with Klein-blue glyph) + mobile menu button */}
           <div className="flex items-center justify-between px-6 py-5 lg:px-8 lg:pt-8">
             <button
               type="button"
@@ -129,10 +129,10 @@ export default function KleinEditorialHero({
               className="group flex items-center gap-3 text-left transition-opacity hover:opacity-85"
               aria-label="小句主页"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-klein font-serif text-[16px] text-[#FAF9F6] shadow-[0_6px_18px_-6px_rgba(29,53,135,0.8)]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-[#FAF9F6] font-serif text-[16px] font-medium text-klein shadow-[0_6px_18px_-6px_rgba(4,12,40,0.72)] ring-1 ring-white/60">
                 句
               </span>
-              <span className="font-serif text-[18px] tracking-[0.06em] text-[#FAF9F6]">
+              <span className="font-serif text-[18px] tracking-[0.06em] text-[#FAF9F6] drop-shadow-[0_2px_10px_rgba(4,12,40,0.45)]">
                 小句 · XiaoJu
               </span>
             </button>
@@ -163,7 +163,7 @@ export default function KleinEditorialHero({
           {mobileMenuOpen && (
             <nav
               aria-label="移动端导航"
-              className="border-t border-[#FAF9F6]/15 bg-[#0C1D22]/85 px-6 pb-5 pt-2 backdrop-blur-md lg:hidden"
+              className="border-t border-[#FAF9F6]/15 bg-[#07153D]/88 px-6 pb-5 pt-2 backdrop-blur-md lg:hidden"
             >
               {menuItems.map((item) => (
                 <button
@@ -258,12 +258,12 @@ export default function KleinEditorialHero({
             </p>
             <h1
               style={{ textWrap: "balance" }}
-              className="max-w-[780px] font-serif text-[clamp(2.1rem,4.3vw,3.75rem)] font-normal leading-[1.18] tracking-[-0.015em] text-[#FAF9F6] drop-shadow-[0_3px_22px_rgba(8,18,22,0.45)]"
+              className="max-w-[780px] font-serif text-[clamp(2.1rem,4.3vw,3.75rem)] font-normal leading-[1.18] tracking-[-0.015em] text-[#FAF9F6] drop-shadow-[0_3px_22px_rgba(5,12,38,0.52)]"
             >
               <span className="block">{banner.headlineLine1}</span>
               <span className="block">{banner.headlineLine2}</span>
             </h1>
-            <p className="mt-3.5 font-display text-[19px] italic tracking-[0.02em] text-[#FAF9F6]/78 drop-shadow-[0_2px_14px_rgba(8,18,22,0.4)] sm:text-[22px]">
+            <p className="mt-3.5 font-display text-[19px] italic tracking-[0.02em] text-[#FAF9F6]/82 drop-shadow-[0_2px_14px_rgba(5,12,38,0.45)] sm:text-[22px]">
               {banner.subheadline}
             </p>
           </div>
@@ -271,12 +271,12 @@ export default function KleinEditorialHero({
           {/* Lower split band separated by crisp horizontal hairline */}
           <div className="border-t border-[#FAF9F6]/22 px-6 pb-9 pt-7 sm:px-12 lg:px-16 lg:pb-12 lg:pt-8">
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-              {/* Lower-left CTA matching Image 2 */}
+              {/* Lower-left CTA */}
               <div className="flex flex-wrap items-center gap-4 lg:col-span-5">
                 <button
                   type="button"
                   onClick={() => navigate("/quotes")}
-                  className="inline-flex h-11 items-center gap-3 whitespace-nowrap rounded-full border border-[#FAF9F6]/28 bg-[#0C1D22]/75 px-6 text-[14px] tracking-[0.04em] text-[#FAF9F6] backdrop-blur-md transition-colors hover:border-[#FAF9F6]/60 hover:bg-[#0C1D22]/92"
+                  className="inline-flex h-11 items-center gap-3 whitespace-nowrap rounded-full border border-[#FAF9F6]/32 bg-[#07153D]/74 px-6 text-[14px] tracking-[0.04em] text-[#FAF9F6] backdrop-blur-md transition-colors hover:border-[#FAF9F6]/65 hover:bg-[#07153D]/92"
                 >
                   {banner.ctaLabel}
                   <ArrowUpRightIcon size={15} />
@@ -284,13 +284,13 @@ export default function KleinEditorialHero({
                 <button
                   type="button"
                   onClick={onScrollToCollage}
-                  className="whitespace-nowrap text-[13.5px] tracking-[0.04em] text-[#FAF9F6]/75 underline decoration-[#FAF9F6]/35 underline-offset-4 transition-colors hover:text-[#FAF9F6]"
+                  className="whitespace-nowrap text-[13.5px] tracking-[0.04em] text-[#FAF9F6]/80 underline decoration-[#FAF9F6]/40 underline-offset-4 transition-colors hover:text-[#FAF9F6]"
                 >
                   继续翻阅手账拼贴
                 </button>
               </div>
 
-              {/* Lower-right numbered 1 / 2 / 3 editorial index matching Image 2 */}
+              {/* Lower-right numbered 1 / 2 / 3 editorial index */}
               <div className="space-y-4 lg:col-span-6 lg:col-start-7">
                 {indexedPillars.map((pillar) => (
                   <button
@@ -299,7 +299,7 @@ export default function KleinEditorialHero({
                     onClick={pillar.onClick}
                     className="group flex w-full items-start gap-4 text-left transition-opacity hover:opacity-100"
                   >
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0C1D22]/72 text-[12px] font-medium tabular-nums text-[#FAF9F6]/85 ring-1 ring-[#FAF9F6]/22 transition-colors group-hover:bg-klein group-hover:ring-klein">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#07153D]/74 text-[12px] font-medium tabular-nums text-[#FAF9F6]/90 ring-1 ring-[#FAF9F6]/28 transition-colors group-hover:bg-[#FAF9F6] group-hover:text-klein group-hover:ring-[#FAF9F6]">
                       {pillar.num}
                     </span>
                     <div className="min-w-0">

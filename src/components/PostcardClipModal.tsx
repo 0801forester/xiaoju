@@ -5,6 +5,8 @@ import {
   type ImageClip,
 } from "../data/imageClips";
 import ClipMedia from "./ClipMedia";
+import HoloCard from "./HoloCard";
+import HoloPresetBar from "./HoloPresetBar";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -246,13 +248,13 @@ export default function PostcardClipModal({
 
               {/* Split interior: Left Clipped Photo + Center Hairline + Right Ruled Correspondence */}
               <div className="grid gap-7 md:grid-cols-[minmax(0,1fr)_1px_minmax(0,1.04fr)] md:items-start md:gap-7">
-                {/* Left Zone: Polaroid Print held by Paperclip */}
+                {/* Left Zone: Polaroid Print held by Paperclip with Holo Foil */}
                 <div className="relative flex justify-center pt-3 md:justify-start">
-                  <div className="group relative w-full max-w-[330px] -rotate-[2.2deg] bg-white p-2.5 pb-4 shadow-[0_14px_32px_-12px_rgba(28,25,23,0.3)] ring-1 ring-black/[0.06] transition-transform duration-300 hover:rotate-0">
+                  <div className="group relative w-full max-w-[330px] -rotate-[2.2deg] transition-transform duration-300 hover:rotate-0">
                     {/* Realistic metallic silver paperclip */}
                     <svg
                       viewBox="0 0 36 74"
-                      className="pointer-events-none absolute -top-7 left-5 z-20 h-[56px] w-[28px] text-[#7A7D82] drop-shadow-[0_3px_4px_rgba(0,0,0,0.22)]"
+                      className="pointer-events-none absolute -top-7 left-5 z-40 h-[56px] w-[28px] text-[#7A7D82] drop-shadow-[0_3px_4px_rgba(0,0,0,0.22)]"
                       fill="none"
                       aria-hidden="true"
                     >
@@ -270,25 +272,30 @@ export default function PostcardClipModal({
                       />
                     </svg>
 
-                    <div className="overflow-hidden bg-stone-warm/40">
-                      <ClipMedia
-                        clip={clip}
-                        controls
-                        autoPlay
-                        muted={false}
-                        loop
-                        broken={Boolean(brokenIds[clip.id])}
-                        onBroken={() => onMarkBroken(clip.id)}
-                        className="mx-auto max-h-[340px] w-full object-contain"
-                      />
-                    </div>
+                    <HoloCard
+                      tiltMax={9}
+                      innerClassName="overflow-hidden rounded-[2px] bg-white p-2.5 pb-4 shadow-[0_14px_32px_-12px_rgba(28,25,23,0.3)] ring-1 ring-black/[0.06]"
+                    >
+                      <div className="overflow-hidden bg-stone-warm/40">
+                        <ClipMedia
+                          clip={clip}
+                          controls
+                          autoPlay
+                          muted={false}
+                          loop
+                          broken={Boolean(brokenIds[clip.id])}
+                          onBroken={() => onMarkBroken(clip.id)}
+                          className="mx-auto max-h-[340px] w-full object-contain"
+                        />
+                      </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5 text-[12px] tracking-[0.04em] text-ink/55">
-                      <span className="truncate font-serif">
-                        {clip.source || "手写印片"}
-                      </span>
-                      <span className="shrink-0 font-display tabular-nums">{clip.date}</span>
-                    </div>
+                      <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5 text-[12px] tracking-[0.04em] text-ink/55">
+                        <span className="truncate font-serif">
+                          {clip.source || "手写印片"}
+                        </span>
+                        <span className="shrink-0 font-display tabular-nums">{clip.date}</span>
+                      </div>
+                    </HoloCard>
                   </div>
                 </div>
 
@@ -481,6 +488,7 @@ export default function PostcardClipModal({
               )}
             </div>
           </div>
+          <HoloPresetBar variant="dark" className="mt-4" />
         </div>
 
         {clips.length > 1 && (

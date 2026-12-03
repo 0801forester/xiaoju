@@ -9,7 +9,7 @@ import windowCafeImg from "../assets/images/scrapbook_window_cafe_1796200941484.
 import paperAirplaneImg from "../assets/images/scrapbook_paper_airplane_1796200940561.jpg";
 import watercolorHillsImg from "../assets/images/scrapbook_watercolor_hills_1796200943707.jpg";
 import bicycleAlleyImg from "../assets/images/scrapbook_bicycle_alley_1796200942921.jpg";
-import heroHillsideImg from "../assets/images/hero_hillside_etching.png";
+import heroHillsideImg from "../assets/images/hero_hillside_klein.png";
 import { isSafeImageSource } from "./imageClips";
 
 export interface ScrapbookPhotoItem {

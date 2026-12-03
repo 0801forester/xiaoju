@@ -22,6 +22,8 @@ import {
 import ClipMedia from "./ClipMedia";
 import PostcardClipModal from "./PostcardClipModal";
 import SpatialCanvas from "./SpatialCanvas";
+import HoloCard from "./HoloCard";
+import HoloPresetBar from "./HoloPresetBar";
 import { cn } from "../utils/cn";
 import { formatShortDate } from "../utils/date";
 import { extractIdbKey, getMediaBlob, isIdbMediaRef } from "../utils/mediaStore";
@@ -593,15 +595,27 @@ export default function ImageClipsBoard({
             </div>
           </div>
         ) : (
-          <div className="columns-1 gap-5 sm:columns-2 xl:columns-3">
-            {visibleClips.map((clip) => {
-              const isBroken = Boolean(brokenIds[clip.id]);
-              const mediaType = detectMediaTypeFromUrl(clip.src, clip.mediaType);
-              return (
-                <article
-                  key={clip.id}
-                  className="group mb-5 break-inside-avoid overflow-hidden rounded-[4px] border border-ink/[0.08] bg-white/60 shadow-[0_14px_34px_-24px_rgba(28,25,23,0.35)] transition-shadow hover:border-ink/18 hover:shadow-[0_22px_46px_-24px_rgba(28,25,23,0.45)]"
-                >
+          <>
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[11.5px] uppercase tracking-[0.16em] text-ink/45">
+                Clip wall · 悬停卡面可折射镭射光感
+              </p>
+              <HoloPresetBar variant="compact" showTitle={false} />
+            </div>
+            <div className="columns-1 gap-5 sm:columns-2 xl:columns-3">
+              {visibleClips.map((clip) => {
+                const isBroken = Boolean(brokenIds[clip.id]);
+                const mediaType = detectMediaTypeFromUrl(clip.src, clip.mediaType);
+                return (
+                  <article
+                    key={clip.id}
+                    className="group mb-5 break-inside-avoid"
+                  >
+                    <HoloCard
+                      tiltMax={6}
+                      subtleRest
+                      innerClassName="overflow-hidden rounded-[4px] border border-ink/[0.08] bg-white/60 shadow-[0_14px_34px_-24px_rgba(28,25,23,0.35)] transition-shadow hover:border-ink/18 hover:shadow-[0_22px_46px_-24px_rgba(28,25,23,0.45)]"
+                    >
                   <div
                     role="button"
                     tabIndex={0}
@@ -686,11 +700,13 @@ export default function ImageClipsBoard({
                         {clip.source ? `# ${clip.tag} · ${clip.date}` : clip.date}
                       </span>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                    </div>
+                    </HoloCard>
+                  </article>
+                );
+              })}
+            </div>
+          </>
         )}
       </section>
 

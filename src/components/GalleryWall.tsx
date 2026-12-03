@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveAspectCss, type Quote } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
+import HoloCard from "./HoloCard";
 import { ArrowUpRightIcon, EyeIcon, StarIcon } from "./icons";
 import { cn } from "../utils/cn";
 
@@ -286,14 +287,20 @@ export default function GalleryWall({
                           }
                         }}
                         className={cn(
-                          "group relative w-full overflow-hidden rounded-[2px] bg-paper shadow-[0_20px_50px_-28px_rgba(28,25,23,0.38)] ring-1 transition-shadow duration-300",
+                          "group relative w-full rounded-[2px] bg-paper shadow-[0_20px_50px_-28px_rgba(28,25,23,0.38)] ring-1 transition-shadow duration-300",
                           isFocused || isHovered
                             ? "ring-ink/15 shadow-[0_28px_70px_-30px_rgba(28,25,23,0.48)]"
                             : "ring-ink/[0.07]",
                         )}
                         style={{ aspectRatio: aspect }}
                       >
-                        <QuoteArtwork quote={quote} />
+                        <HoloCard
+                          tiltMax={7}
+                          subtleRest
+                          innerClassName="overflow-hidden rounded-[2px]"
+                        >
+                          <QuoteArtwork quote={quote} />
+                        </HoloCard>
 
                         {/* Quiet hover/focus actions */}
                         <div className="absolute right-3 top-3 z-40 flex items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">

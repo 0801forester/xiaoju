@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { toPng } from "html-to-image";
 import { BRUSHES, resolveAspectCss, type Quote } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
+import HoloCard from "./HoloCard";
+import HoloPresetBar from "./HoloPresetBar";
 import {
   ArrowUpRightIcon,
   ChevronLeftIcon,
@@ -134,10 +136,10 @@ export default function QuoteDetailPage({
 
       {/* Main detail stage */}
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
-        <div className="flex justify-center rounded-[4px] border border-ink/[0.08] bg-stone-warm/55 p-6 sm:p-10">
+        <div className="flex flex-col items-center gap-5 rounded-[4px] border border-ink/[0.08] bg-stone-warm/55 p-6 sm:p-10">
           <div
             className={cn(
-              "w-full overflow-hidden rounded-[3px] shadow-[0_26px_64px_-24px_rgba(28,25,23,0.42)] ring-1 ring-ink/[0.08]",
+              "w-full",
               quote.aspectRatio === "9:16"
                 ? "max-w-[300px]"
                 : quote.aspectRatio === "16:9" || quote.aspectRatio === "3:2"
@@ -146,8 +148,15 @@ export default function QuoteDetailPage({
             )}
             style={{ aspectRatio: resolveAspectCss(quote) }}
           >
-            <QuoteArtwork ref={artworkRef} quote={quote} exporting={exporting} />
+            <HoloCard
+              tiltMax={10}
+              disabled={exporting}
+              innerClassName="overflow-hidden rounded-[3px] shadow-[0_26px_64px_-24px_rgba(28,25,23,0.42)] ring-1 ring-ink/[0.08]"
+            >
+              <QuoteArtwork ref={artworkRef} quote={quote} exporting={exporting} />
+            </HoloCard>
           </div>
+          <HoloPresetBar variant="dock" className="w-full max-w-[560px]" />
         </div>
 
         <aside className="flex flex-col justify-between gap-6 rounded-[4px] border border-ink/[0.08] bg-white/45 p-6 sm:p-8">

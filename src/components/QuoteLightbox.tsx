@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { BRUSHES, resolveAspectCss, type Quote } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
+import HoloCard from "./HoloCard";
+import HoloPresetBar from "./HoloPresetBar";
 import {
   ArrowUpRightIcon,
   ChevronLeftIcon,
@@ -41,7 +43,6 @@ export default function QuoteLightbox({
   const quote = quotes[index];
   const artworkRef = useRef<HTMLDivElement | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -144,7 +145,7 @@ export default function QuoteLightbox({
           </button>
         )}
 
-        {/* Artwork canvas with subtle pointer tilt */}
+        {/* Artwork canvas with interactive 3D holo tilt */}
         <div
           className={cn(
             "relative w-full shrink-0",
@@ -154,29 +155,19 @@ export default function QuoteLightbox({
                 ? "max-w-[440px] sm:max-w-[540px] lg:max-w-[580px]"
                 : "max-w-[340px] sm:max-w-[400px] lg:max-w-[430px]",
           )}
-          style={{ aspectRatio: resolveAspectCss(quote), perspective: "1200px" }}
-          onPointerMove={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-            const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-            setTilt({ x: nx, y: ny });
-          }}
-          onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+          style={{ aspectRatio: resolveAspectCss(quote) }}
         >
-          <div
-            className="h-full w-full overflow-hidden rounded-[3px] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/10 transition-transform duration-200 ease-out"
-            style={{
-              transform: `rotateY(${(tilt.x * 3.5).toFixed(2)}deg) rotateX(${(
-                -tilt.y * 3.5
-              ).toFixed(2)}deg)`,
-            }}
+          <HoloCard
+            tiltMax={11}
+            disabled={exporting}
+            innerClassName="overflow-hidden rounded-[3px] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/15"
           >
             <QuoteArtwork ref={artworkRef} quote={quote} exporting={exporting} />
-          </div>
+          </HoloCard>
         </div>
 
-        {/* Clean side caption & actions */}
-        <aside className="flex w-full max-w-[360px] flex-col justify-between gap-6 lg:w-[300px]">
+        {/* Clean side caption, holo preset bar & actions */}
+        <aside className="flex w-full max-w-[380px] flex-col justify-between gap-5 lg:w-[340px]">
           <div>
             <p className="font-display text-[10px] uppercase tracking-[0.26em] text-paper/45">
               Archive inspection
@@ -199,6 +190,8 @@ export default function QuoteLightbox({
               ) : null}
             </div>
           </div>
+
+          <HoloPresetBar variant="dark" />
 
           <div className="flex flex-col gap-2.5">
             <button

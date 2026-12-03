@@ -12,6 +12,8 @@ import Sidebar from "./components/Sidebar";
 import GalleryWall from "./components/GalleryWall";
 import QuoteLightbox from "./components/QuoteLightbox";
 import QuoteArtwork from "./components/QuoteArtwork";
+import HoloCard from "./components/HoloCard";
+import HoloPresetBar from "./components/HoloPresetBar";
 import QuoteDetailPage from "./components/QuoteDetailPage";
 import QuoteManageView from "./components/QuoteManageView";
 import HomeScrapbook from "./components/HomeScrapbook";
@@ -717,19 +719,22 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
           </div>
         ) : view === "masonry" ? (
           <div>
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-center gap-2 text-[11.5px] uppercase tracking-[0.18em] text-ink/45">
                 <span className="inline-block h-[4px] w-[4px] bg-klein/65" />
                 Inspiration gallery · 画廊灵感墙
               </p>
-              <button
-                type="button"
-                onClick={() => setView("carousel")}
-                className="flex items-center gap-1 text-[13px] tracking-[0.03em] text-ink/55 transition-colors hover:text-klein"
-              >
-                大卡片翻阅
-                <ArrowUpRightIcon size={12} />
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                <HoloPresetBar variant="compact" showTitle={false} />
+                <button
+                  type="button"
+                  onClick={() => setView("carousel")}
+                  className="flex items-center gap-1 text-[13px] tracking-[0.03em] text-ink/55 transition-colors hover:text-klein"
+                >
+                  大卡片翻阅
+                  <ArrowUpRightIcon size={12} />
+                </button>
+              </div>
             </div>
             <GalleryWall
               quotes={visible}
@@ -788,9 +793,11 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
                           navigate(`/quotes/${currentQuote.id}`);
                         }
                       }}
-                      className="group h-full w-full overflow-hidden rounded-[4px] shadow-[0_24px_60px_-30px_rgba(28,25,23,0.5)] ring-1 ring-ink/[0.07]"
+                      className="group h-full w-full rounded-[4px] shadow-[0_24px_60px_-30px_rgba(28,25,23,0.5)] ring-1 ring-ink/[0.07]"
                     >
-                      <QuoteArtwork quote={currentQuote} />
+                      <HoloCard tiltMax={10} innerClassName="overflow-hidden rounded-[4px]">
+                        <QuoteArtwork quote={currentQuote} />
+                      </HoloCard>
                       <div className="absolute right-[5%] top-[4.5%] z-40 flex items-center gap-1.5">
                         <span className="rounded-[4px] border border-white/35 bg-paper/90 px-2.5 py-1 text-[11.5px] tracking-[0.04em] text-ink/70 backdrop-blur-sm">
                           # {currentQuote.tag}
@@ -819,6 +826,8 @@ function UnlockedApp({ onLock }: { onLock: () => void }) {
                     </div>
                   </div>
                 </div>
+
+                <HoloPresetBar variant="dock" className="relative z-10 w-full max-w-[540px]" />
 
                 <div className="relative z-10 w-full border-t border-ink/[0.07] pt-3">
                   <div className="no-scrollbar w-full overflow-x-auto px-1 py-1.5">

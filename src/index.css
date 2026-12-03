@@ -299,3 +299,306 @@
   filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.38));
 }
 
+/* ---------- Interactive Angle-Responsive Holographic Foil Cards ---------- */
+.xj-holo-perspective {
+  perspective: 1150px;
+}
+
+.xj-holo-stage {
+  --px: 50%;
+  --py: 44%;
+  --bgx: 50%;
+  --bgy: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+  --hs: 1;
+  --angle: 128deg;
+  --hyp: 0.18;
+  --holo-o: 0.38;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) scale3d(var(--hs), var(--hs), 1);
+  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.xj-holo-stage[data-holo-subtle="true"] {
+  --holo-o: 0.24;
+}
+
+.xj-holo-stage[data-holo-active="true"] {
+  transition: transform 90ms ease-out;
+}
+
+.xj-holo-foil,
+.xj-holo-glare,
+.xj-holo-rim {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transition: opacity 280ms ease;
+}
+
+.xj-holo-foil {
+  z-index: 32;
+  opacity: calc(var(--holo-o, 0.36) * 0.56);
+  will-change: background-position, opacity, filter;
+}
+
+.xj-holo-stage[data-holo-active="true"] .xj-holo-foil {
+  opacity: calc(0.42 + var(--hyp, 0.2) * 0.36);
+}
+
+.xj-holo-glare {
+  z-index: 33;
+  mix-blend-mode: soft-light;
+  opacity: calc(var(--holo-o, 0.36) * 0.65);
+  background:
+    radial-gradient(
+      farthest-corner circle at var(--px, 50%) var(--py, 44%),
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(240, 247, 255, 0.42) 22%,
+      rgba(255, 255, 255, 0.08) 54%,
+      rgba(12, 18, 36, 0.16) 100%
+    );
+}
+
+.xj-holo-stage[data-holo-active="true"] .xj-holo-glare {
+  opacity: 0.92;
+}
+
+.xj-holo-rim {
+  z-index: 34;
+  mix-blend-mode: overlay;
+  opacity: 0.35;
+  background: linear-gradient(
+    var(--angle, 128deg),
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(255, 255, 255, 0) 24%,
+    rgba(255, 255, 255, 0) 76%,
+    rgba(255, 255, 255, 0.55) 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38);
+}
+
+.xj-holo-stage[data-holo-active="true"] .xj-holo-rim {
+  opacity: 0.85;
+}
+
+/* 1. Silk: Liquid silver chrome & pearl wave ripples */
+.xj-holo-foil[data-holo="silk"] {
+  mix-blend-mode: hard-light;
+  background-image:
+    radial-gradient(
+      ellipse 78% 58% at var(--px) var(--py),
+      rgba(255, 255, 255, 0.72),
+      rgba(186, 218, 255, 0.36) 36%,
+      rgba(245, 206, 224, 0.24) 64%,
+      rgba(130, 152, 178, 0.28) 100%
+    ),
+    repeating-radial-gradient(
+      ellipse 140% 72% at var(--bgx) var(--bgy),
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(148, 172, 198, 0.34) 7%,
+      rgba(244, 218, 232, 0.42) 14%,
+      rgba(198, 230, 246, 0.38) 21%,
+      rgba(255, 255, 255, 0.55) 28%
+    ),
+    linear-gradient(
+      var(--angle),
+      rgba(162, 196, 234, 0.42) 0%,
+      rgba(255, 255, 255, 0.58) 28%,
+      rgba(240, 205, 216, 0.38) 54%,
+      rgba(176, 214, 236, 0.45) 78%,
+      rgba(255, 255, 255, 0.55) 100%
+    );
+  background-size: 160% 160%, 240% 240%, 200% 200%;
+  background-position: var(--px) var(--py), var(--bgx) var(--bgy), calc(100% - var(--bgx)) var(--bgy);
+}
+
+/* 2. Aurora: Sweeping horizontal & undulating rainbow spectrum bands */
+.xj-holo-foil[data-holo="aurora"] {
+  mix-blend-mode: hard-light;
+  background-image:
+    repeating-linear-gradient(
+      calc(var(--angle) - 115deg),
+      rgba(255, 76, 178, 0.54) 0%,
+      rgba(255, 214, 72, 0.52) 15%,
+      rgba(68, 242, 176, 0.54) 30%,
+      rgba(58, 188, 255, 0.56) 46%,
+      rgba(154, 96, 255, 0.52) 62%,
+      rgba(255, 76, 178, 0.54) 78%
+    ),
+    radial-gradient(
+      ellipse 120% 56% at var(--px) var(--py),
+      rgba(255, 255, 255, 0.58) 0%,
+      rgba(255, 255, 255, 0.14) 48%,
+      rgba(0, 0, 0, 0.12) 100%
+    );
+  background-size: 240% 240%, 150% 150%;
+  background-position: var(--bgx) var(--bgy), var(--px) var(--py);
+  filter: saturate(1.25) contrast(1.08);
+}
+
+/* 3. Diamond: Faceted triangular prism mosaic catching angle shifts */
+.xj-holo-foil[data-holo="diamond"] {
+  mix-blend-mode: hard-light;
+  background-image:
+    conic-gradient(
+      from var(--angle) at var(--px) var(--py),
+      rgba(103, 232, 249, 0.42),
+      rgba(244, 114, 182, 0.4),
+      rgba(253, 224, 71, 0.4),
+      rgba(167, 139, 250, 0.42),
+      rgba(110, 231, 183, 0.4),
+      rgba(103, 232, 249, 0.42)
+    ),
+    repeating-linear-gradient(
+      60deg,
+      rgba(255, 255, 255, 0.34) 0px,
+      rgba(255, 255, 255, 0.34) 1px,
+      rgba(120, 175, 255, 0.18) 1px,
+      rgba(255, 160, 210, 0.18) 18px,
+      transparent 34px
+    ),
+    repeating-linear-gradient(
+      -60deg,
+      rgba(255, 255, 255, 0.32) 0px,
+      rgba(255, 255, 255, 0.32) 1px,
+      rgba(253, 224, 102, 0.16) 1px,
+      rgba(94, 234, 212, 0.18) 18px,
+      transparent 34px
+    );
+  background-size: 180% 180%, 210% 210%, 210% 210%;
+  background-position: var(--px) var(--py), var(--bgx) var(--bgy), calc(100% - var(--bgx)) calc(100% - var(--bgy));
+}
+
+/* 4. Glitter: Dense micro-sequin holographic sparkle matrix */
+.xj-holo-foil[data-holo="glitter"] {
+  mix-blend-mode: overlay;
+  background-image:
+    radial-gradient(
+      circle at var(--px) var(--py),
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(216, 180, 254, 0.38) 32%,
+      rgba(125, 211, 252, 0.25) 64%,
+      transparent 100%
+    ),
+    radial-gradient(rgba(255, 255, 255, 0.85) 1px, transparent 1.4px),
+    radial-gradient(rgba(244, 180, 255, 0.72) 1px, transparent 1.5px),
+    radial-gradient(rgba(125, 225, 255, 0.72) 1px, transparent 1.5px),
+    linear-gradient(
+      var(--angle),
+      rgba(255, 255, 255, 0.34),
+      rgba(244, 114, 182, 0.28),
+      rgba(96, 165, 250, 0.3),
+      rgba(253, 224, 71, 0.26)
+    );
+  background-size: 140% 140%, 9px 9px, 13px 13px, 17px 17px, 200% 200%;
+  background-position:
+    var(--px) var(--py),
+    calc(var(--bgx) * 0.4) calc(var(--bgy) * 0.4),
+    calc(var(--bgx) * -0.55) calc(var(--bgy) * 0.5),
+    calc(var(--bgx) * 0.3) calc(var(--bgy) * -0.45),
+    var(--bgx) var(--bgy);
+}
+
+/* 5. Vivid: Bold psychedelic oil-slick fluid prism swirls */
+.xj-holo-foil[data-holo="vivid"] {
+  mix-blend-mode: hard-light;
+  background-image:
+    conic-gradient(
+      from var(--angle) at var(--px) var(--py),
+      rgba(255, 56, 128, 0.56),
+      rgba(255, 198, 42, 0.56),
+      rgba(45, 244, 164, 0.56),
+      rgba(48, 178, 255, 0.58),
+      rgba(168, 85, 247, 0.56),
+      rgba(255, 56, 128, 0.56)
+    ),
+    radial-gradient(
+      circle at calc(100% - var(--px)) calc(100% - var(--py)),
+      rgba(56, 239, 125, 0.42),
+      rgba(255, 95, 158, 0.38) 45%,
+      transparent 78%
+    );
+  background-size: 210% 210%, 170% 170%;
+  background-position: var(--bgx) var(--bgy), var(--px) var(--py);
+  filter: saturate(1.38) contrast(1.06);
+}
+
+/* 6. Pastel: Soft milky pearl cotton-candy prism waves */
+.xj-holo-foil[data-holo="pastel"] {
+  mix-blend-mode: hard-light;
+  background-image:
+    linear-gradient(
+      var(--angle),
+      rgba(251, 207, 232, 0.58) 0%,
+      rgba(186, 230, 253, 0.56) 28%,
+      rgba(221, 214, 254, 0.58) 56%,
+      rgba(254, 240, 199, 0.56) 82%,
+      rgba(209, 250, 229, 0.56) 100%
+    ),
+    radial-gradient(
+      ellipse 90% 60% at var(--px) var(--py),
+      rgba(255, 255, 255, 0.65) 0%,
+      rgba(255, 255, 255, 0.14) 55%,
+      transparent 100%
+    );
+  background-size: 230% 230%, 150% 150%;
+  background-position: var(--bgx) var(--bgy), var(--px) var(--py);
+}
+
+/* 7. Rainbow: Classic diagonal iridescent prism beam & fine stardust */
+.xj-holo-foil[data-holo="rainbow"] {
+  mix-blend-mode: hard-light;
+  background-image:
+    linear-gradient(
+      var(--angle),
+      transparent 6%,
+      rgba(56, 189, 248, 0.48) 22%,
+      rgba(244, 114, 182, 0.52) 38%,
+      rgba(250, 204, 21, 0.5) 52%,
+      rgba(52, 211, 153, 0.48) 66%,
+      rgba(167, 139, 250, 0.48) 80%,
+      transparent 94%
+    ),
+    radial-gradient(rgba(255, 255, 255, 0.52) 0.9px, transparent 1.2px);
+  background-size: 240% 240%, 14px 14px;
+  background-position: var(--bgx) var(--bgy), calc(var(--bgx) * 0.35) calc(var(--bgy) * 0.35);
+}
+
+/* 8. Black: Smoked obsidian foil where cold iridescence ignites under pointer beam */
+.xj-holo-foil[data-holo="black"] {
+  mix-blend-mode: multiply;
+  background-image:
+    radial-gradient(
+      circle at var(--px) var(--py),
+      rgba(147, 197, 253, 0.45) 0%,
+      rgba(244, 114, 182, 0.32) 18%,
+      rgba(56, 62, 82, 0.24) 42%,
+      rgba(18, 20, 28, 0.32) 100%
+    ),
+    linear-gradient(
+      var(--angle),
+      rgba(24, 24, 30, 0.24),
+      rgba(120, 145, 190, 0.26) 46%,
+      rgba(220, 185, 210, 0.26) 52%,
+      rgba(20, 22, 28, 0.24)
+    );
+  background-size: 160% 160%, 240% 240%;
+  background-position: var(--px) var(--py), var(--bgx) var(--bgy);
+}
+
+.xj-holo-glare[data-holo="black"] {
+  mix-blend-mode: color-dodge;
+  background: radial-gradient(
+    circle at var(--px, 50%) var(--py, 44%),
+    rgba(210, 232, 255, 0.72) 0%,
+    rgba(244, 178, 225, 0.35) 18%,
+    rgba(90, 130, 210, 0.14) 38%,
+    transparent 68%
+  );
+}
+
+

@@ -30,6 +30,8 @@ import {
   type TextAlignKind,
 } from "../data/quotes";
 import QuoteArtwork from "./QuoteArtwork";
+import HoloCard from "./HoloCard";
+import HoloPresetBar from "./HoloPresetBar";
 import {
   AlignCenterIcon,
   AlignLeftIcon,
@@ -715,21 +717,29 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                 )}
                 style={{ aspectRatio: resolveAspectCss(draft) }}
               >
-                <QuoteArtwork
-                  ref={previewRef}
-                  quote={draft}
-                  editable
-                  dragging={dragging}
-                  exporting={exporting}
-                  handwritingActive={handwritingMode}
-                  activeStroke={activeStroke}
-                  onStrokeStart={handleStrokeStart}
-                  onStrokeMove={handleStrokeMove}
-                  onStrokeEnd={handleStrokeEnd}
-                  onTextPointerDown={handlePointerDown}
-                  onTextPointerMove={handlePointerMove}
-                  onTextPointerUp={() => setDragging(false)}
-                />
+                <HoloCard
+                  tiltMax={5}
+                  enableTilt={!handwritingMode && !dragging}
+                  disabled={exporting}
+                  subtleRest
+                  innerClassName="overflow-hidden rounded-[4px]"
+                >
+                  <QuoteArtwork
+                    ref={previewRef}
+                    quote={draft}
+                    editable
+                    dragging={dragging}
+                    exporting={exporting}
+                    handwritingActive={handwritingMode}
+                    activeStroke={activeStroke}
+                    onStrokeStart={handleStrokeStart}
+                    onStrokeMove={handleStrokeMove}
+                    onStrokeEnd={handleStrokeEnd}
+                    onTextPointerDown={handlePointerDown}
+                    onTextPointerMove={handlePointerMove}
+                    onTextPointerUp={() => setDragging(false)}
+                  />
+                </HoloCard>
                 {draft.text.trim().length === 0 && !hasHandwriting && !handwritingMode && (
                   <div className="pointer-events-none absolute inset-x-[10%] bottom-[18%] z-40 text-center">
                     <span className="inline-block rounded-[4px] bg-paper/85 px-2 py-1 text-[8.5px] tracking-[0.08em] text-ink/45 backdrop-blur-sm">
@@ -750,6 +760,12 @@ export default function Studio({ initial, editing, onClose, onSave, onToast }: S
                         : "小句 · 私人收藏"}
                 </span>
                 <span>XI AO JU</span>
+              </div>
+              <div className="mt-2.5 flex w-full max-w-[440px] items-center justify-between gap-2 rounded-[4px] border border-ink/[0.07] bg-paper/65 px-3 py-1.5">
+                <span className="shrink-0 text-[10px] tracking-[0.08em] text-ink/50">
+                  卡面镭射
+                </span>
+                <HoloPresetBar variant="compact" showTitle={false} />
               </div>
             </div>
           </section>

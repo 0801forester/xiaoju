@@ -13,6 +13,8 @@ import {
 } from "../data/scrapbookHome";
 import { deleteMediaBlob, extractIdbKey, isIdbMediaRef, useResolvedMediaUrl } from "../utils/mediaStore";
 import KleinEditorialHero from "./KleinEditorialHero";
+import HoloCard from "./HoloCard";
+import HoloPresetBar from "./HoloPresetBar";
 import {
   ArrowUpRightIcon,
   CloseIcon,
@@ -427,9 +429,12 @@ export default function HomeScrapbook({
         ref={collageSectionRef}
         className="relative z-10 mx-auto max-w-[1280px] px-5 pb-24 pt-14 sm:px-10 sm:pt-20 lg:px-16"
       >
-        <div className="mb-10 flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.08] pb-3.5 text-[12px] tracking-[0.14em] text-ink/45">
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] pb-3.5 text-[12px] tracking-[0.14em] text-ink/45">
           <span>ARCHIVE · {quoteCount} QUOTES · {clipCount} CLIPS</span>
-          <span>{SCRAPBOOK_CONFIG.corners.topRightTitle}</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <HoloPresetBar variant="compact" showTitle={false} />
+            <span className="hidden sm:inline">{SCRAPBOOK_CONFIG.corners.topRightTitle}</span>
+          </div>
         </div>
 
         {/* Band 1: Quiet Editorial Prompt + Editable Cutout Paper Airplane */}
@@ -474,13 +479,17 @@ export default function HomeScrapbook({
                 onClick={() => openInspect("cutout", airplaneCutout.id, false)}
                 className="block w-full text-left"
               >
-                <div className="overflow-hidden rounded-[2px] bg-[#f4f1ea] p-2.5 shadow-[0_18px_40px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]">
+                <HoloCard
+                  tiltMax={7}
+                  subtleRest
+                  innerClassName="overflow-hidden rounded-[2px] bg-[#f4f1ea] p-2.5 shadow-[0_18px_40px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+                >
                   <ScrapbookMediaImage
                     src={airplaneCutout.src}
                     alt={airplaneCutout.alt}
                     className="aspect-[4/3] w-full rounded-[2px] object-cover"
                   />
-                </div>
+                </HoloCard>
                 <p
                   style={{ fontFamily: "var(--font-script)" }}
                   className="mt-2.5 text-center text-[19px] text-ink/60 group-hover:text-klein"
@@ -528,24 +537,30 @@ export default function HomeScrapbook({
               <button
                 type="button"
                 onClick={() => openInspect("photo", cafePhoto.id, false)}
-                className="relative block w-full bg-white p-3.5 pb-6 text-left shadow-[0_24px_50px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+                className="relative block w-full text-left"
               >
                 {/* Washi masking tape strip */}
                 <span
                   aria-hidden="true"
-                  className="absolute -top-3.5 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-[2deg] bg-[#E8E2D2]/85 shadow-sm ring-1 ring-ink/[0.06]"
+                  className="absolute -top-3.5 left-1/2 z-40 h-6 w-24 -translate-x-1/2 -rotate-[2deg] bg-[#E8E2D2]/85 shadow-sm ring-1 ring-ink/[0.06]"
                 />
-                <ScrapbookMediaImage
-                  src={cafePhoto.src}
-                  alt={cafePhoto.alt}
-                  className="aspect-[3/4] w-full object-cover"
-                />
-                <div className="mt-3.5 flex items-baseline justify-between gap-2 px-1">
-                  <span className="font-serif text-[13.5px] text-ink/75">{cafePhoto.location}</span>
-                  <span className="font-display text-[12px] tracking-[0.14em] text-ink/45">
-                    {cafePhoto.dateLabel}
-                  </span>
-                </div>
+                <HoloCard
+                  tiltMax={7}
+                  subtleRest
+                  innerClassName="overflow-hidden bg-white p-3.5 pb-6 shadow-[0_24px_50px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+                >
+                  <ScrapbookMediaImage
+                    src={cafePhoto.src}
+                    alt={cafePhoto.alt}
+                    className="aspect-[3/4] w-full object-cover"
+                  />
+                  <div className="mt-3.5 flex items-baseline justify-between gap-2 px-1">
+                    <span className="font-serif text-[13.5px] text-ink/75">{cafePhoto.location}</span>
+                    <span className="font-display text-[12px] tracking-[0.14em] text-ink/45">
+                      {cafePhoto.dateLabel}
+                    </span>
+                  </div>
+                </HoloCard>
               </button>
               <button
                 type="button"
@@ -667,13 +682,17 @@ export default function HomeScrapbook({
                 onClick={() => openInspect("cutout", hillsCutout.id, false)}
                 className="block w-full text-left"
               >
-                <div className="overflow-hidden rounded-[2px] bg-[#f4f1ea] p-2 shadow-[0_18px_42px_-22px_rgba(28,25,23,0.32)] ring-1 ring-ink/[0.08]">
+                <HoloCard
+                  tiltMax={7}
+                  subtleRest
+                  innerClassName="overflow-hidden rounded-[2px] bg-[#f4f1ea] p-2 shadow-[0_18px_42px_-22px_rgba(28,25,23,0.32)] ring-1 ring-ink/[0.08]"
+                >
                   <ScrapbookMediaImage
                     src={hillsCutout.src}
                     alt={hillsCutout.alt}
                     className="aspect-[4/3] w-full object-cover"
                   />
-                </div>
+                </HoloCard>
                 <p className="mt-3 font-serif text-[13.5px] tracking-[0.04em] text-ink/55 group-hover:text-klein">
                   {hillsCutout.caption}
                 </p>
@@ -768,25 +787,31 @@ export default function HomeScrapbook({
                 <button
                   type="button"
                   onClick={() => openInspect("photo", alleyPhoto.id, false)}
-                  className="relative block w-full bg-white p-3.5 pb-6 text-left shadow-[0_24px_50px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+                  className="relative block w-full text-left"
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute -top-3.5 right-10 h-6 w-20 rotate-[3deg] bg-[#DCE4D7]/85 shadow-sm ring-1 ring-ink/[0.06]"
+                    className="absolute -top-3.5 right-10 z-40 h-6 w-20 rotate-[3deg] bg-[#DCE4D7]/85 shadow-sm ring-1 ring-ink/[0.06]"
                   />
-                  <ScrapbookMediaImage
-                    src={alleyPhoto.src}
-                    alt={alleyPhoto.alt}
-                    className="aspect-[3/4] w-full object-cover"
-                  />
-                  <div className="mt-3.5 flex items-baseline justify-between gap-2 px-1">
-                    <span className="font-serif text-[13.5px] text-ink/75">
-                      {alleyPhoto.location}
-                    </span>
-                    <span className="font-display text-[12px] tracking-[0.14em] text-ink/45">
-                      {alleyPhoto.dateLabel}
-                    </span>
-                  </div>
+                  <HoloCard
+                    tiltMax={7}
+                    subtleRest
+                    innerClassName="overflow-hidden bg-white p-3.5 pb-6 shadow-[0_24px_50px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+                  >
+                    <ScrapbookMediaImage
+                      src={alleyPhoto.src}
+                      alt={alleyPhoto.alt}
+                      className="aspect-[3/4] w-full object-cover"
+                    />
+                    <div className="mt-3.5 flex items-baseline justify-between gap-2 px-1">
+                      <span className="font-serif text-[13.5px] text-ink/75">
+                        {alleyPhoto.location}
+                      </span>
+                      <span className="font-display text-[12px] tracking-[0.14em] text-ink/45">
+                        {alleyPhoto.dateLabel}
+                      </span>
+                    </div>
+                  </HoloCard>
                 </button>
                 <button
                   type="button"

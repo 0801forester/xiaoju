@@ -9,6 +9,8 @@ import {
 } from "../data/spatialItems";
 import QuoteArtwork from "./QuoteArtwork";
 import ClipMedia from "./ClipMedia";
+import HoloCard from "./HoloCard";
+import HoloPresetBar from "./HoloPresetBar";
 import { cn } from "../utils/cn";
 import {
   ArrowUpRightIcon,
@@ -935,33 +937,40 @@ export default function SpatialCanvas({
                       isFocused ? "xj-spatial-breathe" : "group-hover:scale-[1.015]",
                     )}
                   >
-                    {item.kind === "quote" ? (
-                      <QuoteArtwork quote={item.quote} />
-                    ) : (
-                      <div className="relative h-full w-full overflow-hidden">
-                        <ClipMedia
-                          clip={item.clip}
-                          className="h-full w-full object-cover"
-                          broken={Boolean(brokenClipIds[item.clip.id])}
-                          onBroken={() =>
-                            setBrokenClipIds((prev) =>
-                              prev[item.clip.id] ? prev : { ...prev, [item.clip.id]: true },
-                            )
-                          }
-                        />
-                        {detectMediaTypeFromUrl(item.clip.src, item.clip.mediaType) !== "image" && (
-                          <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-[3px] bg-ink/75 px-2 py-0.5 font-display text-[11px] uppercase tracking-[0.08em] text-paper backdrop-blur-sm">
-                            {detectMediaTypeFromUrl(item.clip.src, item.clip.mediaType) === "video"
-                              ? "VIDEO"
-                              : "GIF"}
+                    <HoloCard
+                      tiltMax={isFocused ? 9 : 7}
+                      enableTilt={!isDragging}
+                      subtleRest={!isFocused}
+                      innerClassName="overflow-hidden rounded-[3px]"
+                    >
+                      {item.kind === "quote" ? (
+                        <QuoteArtwork quote={item.quote} />
+                      ) : (
+                        <div className="relative h-full w-full overflow-hidden">
+                          <ClipMedia
+                            clip={item.clip}
+                            className="h-full w-full object-cover"
+                            broken={Boolean(brokenClipIds[item.clip.id])}
+                            onBroken={() =>
+                              setBrokenClipIds((prev) =>
+                                prev[item.clip.id] ? prev : { ...prev, [item.clip.id]: true },
+                              )
+                            }
+                          />
+                          {detectMediaTypeFromUrl(item.clip.src, item.clip.mediaType) !== "image" && (
+                            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-[3px] bg-ink/75 px-2 py-0.5 font-display text-[11px] uppercase tracking-[0.08em] text-paper backdrop-blur-sm">
+                              {detectMediaTypeFromUrl(item.clip.src, item.clip.mediaType) === "video"
+                                ? "VIDEO"
+                                : "GIF"}
+                            </span>
+                          )}
+                          <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-[3px] bg-paper/92 px-2.5 py-1 text-[12px] tracking-[0.04em] text-ink/80 opacity-0 shadow-sm backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
+                            <EyeIcon size={12} />
+                            双击明信片
                           </span>
-                        )}
-                        <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-[3px] bg-paper/92 px-2.5 py-1 text-[12px] tracking-[0.04em] text-ink/80 opacity-0 shadow-sm backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
-                          <EyeIcon size={12} />
-                          双击明信片
-                        </span>
-                      </div>
-                    )}
+                        </div>
+                      )}
+                    </HoloCard>
                   </div>
                 </div>
               </div>
@@ -1193,13 +1202,18 @@ export default function SpatialCanvas({
           )}
         </div>
 
-        {focusedItem && (
-          <p className="hidden text-[12px] tracking-[0.04em] text-ink/50 sm:block">
-            {focusedItem.kind === "clip"
-              ? "再次单击返回拼贴全景 · 双击打开明信片"
-              : "再次点击或按 Esc 返回拼贴全景"}
-          </p>
-        )}
+        <div className="pointer-events-auto flex items-center gap-3">
+          {focusedItem && (
+            <p className="hidden text-[12px] tracking-[0.04em] text-ink/50 xl:block">
+              {focusedItem.kind === "clip"
+                ? "再次单击返回拼贴全景 · 双击打开明信片"
+                : "再次点击或按 Esc 返回拼贴全景"}
+            </p>
+          )}
+          <div className="rounded-[4px] border border-ink/12 bg-paper/90 px-2.5 py-1 shadow-sm backdrop-blur-md">
+            <HoloPresetBar variant="compact" showTitle={false} />
+          </div>
+        </div>
       </div>
     </div>
   );
