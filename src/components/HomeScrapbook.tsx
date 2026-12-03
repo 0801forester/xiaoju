@@ -11,16 +11,13 @@ import {
   type ScrapbookCutoutItem,
   type ScrapbookPhotoItem,
 } from "../data/scrapbookHome";
-import { useLiveDate } from "../utils/date";
 import { deleteMediaBlob, extractIdbKey, isIdbMediaRef, useResolvedMediaUrl } from "../utils/mediaStore";
 import KleinEditorialHero from "./KleinEditorialHero";
 import {
   ArrowUpRightIcon,
   CloseIcon,
   ImageIcon,
-  KeyIcon,
   ListCheckIcon,
-  LockIcon,
   PenIcon,
   PlusIcon,
   RefreshIcon,
@@ -154,7 +151,6 @@ export default function HomeScrapbook({
   onToast,
 }: HomeScrapbookProps) {
   const navigate = useNavigate();
-  const now = useLiveDate();
   const [collage, setCollage] = useState<ScrapbookCollageState>(loadScrapbookCollageState);
   const [inspecting, setInspecting] = useState<InspectablePiece | null>(null);
   const [draft, setDraft] = useState<EditDraft | null>(null);
@@ -162,10 +158,7 @@ export default function HomeScrapbook({
   const [editError, setEditError] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const dateLine = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(
-    now.getDate(),
-  ).padStart(2, "0")}`;
+  const collageSectionRef = useRef<HTMLElement>(null);
 
   const [cafePhoto, alleyPhoto] = collage.photos;
   const [airplaneCutout, hillsCutout] = collage.cutouts;
@@ -414,111 +407,33 @@ export default function HomeScrapbook({
       {/* Subtle warm cotton paper grain */}
       <div className="pointer-events-none fixed inset-0 opacity-[0.26] grain-layer" />
 
-      {/* Top documentary bar + quiet navigation */}
-      <header className="relative z-20 mx-auto max-w-[1360px] px-5 pt-6 sm:px-10 sm:pt-8 lg:px-14">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/[0.08] pb-4">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="group flex items-center gap-3 text-left transition-opacity hover:opacity-85"
-              aria-label="回到小句手账主页"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-[4px] bg-klein font-serif text-[18px] text-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
-                句
-              </span>
-              <span className="whitespace-nowrap font-serif text-[18px] tracking-[0.06em] text-ink">
-                小句
-              </span>
-            </button>
-            <span className="hidden text-xs tracking-[0.16em] text-ink/40 sm:inline">
-              {SCRAPBOOK_CONFIG.corners.topLeftLocation} · {dateLine}
-            </span>
-          </div>
+      {/* Full-Screen Cover + Left Vertical Hairline Menu */}
+      <KleinEditorialHero
+        quoteCount={quoteCount}
+        clipCount={clipCount}
+        starredCount={starredCount}
+        onCreateQuote={onCreateQuote}
+        onOpenSpatialQuotes={onOpenSpatialQuotes}
+        onOpenPasscode={onOpenPasscode}
+        onLock={onLock}
+        onScrollToCollage={() => {
+          collageSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
 
-          <nav className="flex flex-wrap items-center gap-5 text-[13.5px] tracking-[0.04em] text-ink/70">
-            <button
-              type="button"
-              onClick={() => navigate("/quotes")}
-              className="whitespace-nowrap underline-offset-4 transition-colors hover:text-klein hover:underline"
-            >
-              私人句集
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/clips")}
-              className="whitespace-nowrap underline-offset-4 transition-colors hover:text-klein hover:underline"
-            >
-              手写图摘
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/manage")}
-              className="whitespace-nowrap underline-offset-4 transition-colors hover:text-klein hover:underline"
-            >
-              句子管理
-            </button>
-            <button
-              type="button"
-              onClick={onOpenSpatialQuotes}
-              className="hidden items-center gap-1.5 whitespace-nowrap underline-offset-4 transition-colors hover:text-klein hover:underline sm:inline-flex"
-            >
-              <SpatialCanvasIcon size={14} />
-              空间画布
-            </button>
-            <button
-              type="button"
-              onClick={onCreateQuote}
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-klein px-4 text-[13px] tracking-[0.05em] text-paper transition-colors hover:bg-klein-deep"
-            >
-              <PlusIcon size={14} />
-              记一句
-            </button>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                title="修改访问密码"
-                aria-label="修改访问密码"
-                onClick={onOpenPasscode}
-                className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-ink/12 text-ink/45 transition-colors hover:border-klein/40 hover:text-klein"
-              >
-                <KeyIcon size={14} />
-              </button>
-              <button
-                type="button"
-                title="锁定并退出"
-                aria-label="锁定并退出"
-                onClick={onLock}
-                className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-ink/12 text-ink/45 transition-colors hover:border-ink/30 hover:text-ink"
-              >
-                <LockIcon size={14} />
-              </button>
-            </div>
-          </nav>
-        </div>
-
-        {/* Minimalist corner annotations */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[12px] tracking-[0.14em] text-ink/45">
-          <span className="sm:hidden">
-            {SCRAPBOOK_CONFIG.corners.topLeftLocation} · {dateLine}
-          </span>
-          <span className="hidden sm:inline">ARCHIVE · {quoteCount} QUOTES · {clipCount} CLIPS</span>
+      {/* Main Asymmetric Scrapbook Collage Canvas */}
+      <main
+        id="scrapbook-canvas"
+        ref={collageSectionRef}
+        className="relative z-10 mx-auto max-w-[1280px] px-5 pb-24 pt-14 sm:px-10 sm:pt-20 lg:px-16"
+      >
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.08] pb-3.5 text-[12px] tracking-[0.14em] text-ink/45">
+          <span>ARCHIVE · {quoteCount} QUOTES · {clipCount} CLIPS</span>
           <span>{SCRAPBOOK_CONFIG.corners.topRightTitle}</span>
         </div>
-      </header>
-
-      {/* Main Editorial Hero + Asymmetric Scrapbook Collage Canvas */}
-      <main className="relative z-10 mx-auto max-w-[1280px] px-5 pb-24 pt-8 sm:px-10 sm:pt-10 lg:px-16">
-        {/* Top Klein-Blue Editorial Banner */}
-        <KleinEditorialHero
-          quoteCount={quoteCount}
-          clipCount={clipCount}
-          onOpenQuotes={() => navigate("/quotes")}
-          onOpenClips={() => navigate("/clips")}
-        />
 
         {/* Band 1: Quiet Editorial Prompt + Editable Cutout Paper Airplane */}
-        <section className="mt-16 grid grid-cols-1 items-center gap-10 border-b border-ink/[0.07] pb-14 lg:mt-20 lg:grid-cols-12 lg:gap-8">
+        <section className="grid grid-cols-1 items-center gap-10 border-b border-ink/[0.07] pb-14 lg:grid-cols-12 lg:gap-8">
           <div className="relative lg:col-span-7">
             <p className="font-display text-[17px] italic tracking-[0.03em] text-klein/80 sm:text-[19px]">
               {SCRAPBOOK_CONFIG.hero.questionPrompt}
@@ -969,13 +884,13 @@ export default function HomeScrapbook({
                 </h3>
                 <div className="mt-4 space-y-3 text-[14px] leading-[1.85] text-ink/75">
                   <p>
-                    1. <strong>网页内直接替换</strong>：点击主页任意拼贴照片右上角的「换图 / 编辑」按钮，或先点开照片再点击「更换图片 / 编辑」，即可直接上传本地图片（JPG / PNG / WebP / GIF）或粘贴网络图片链接，并调整手写标注与倾斜角度。
+                    1. <strong>网页内直接替换</strong>：点击主页任意拼贴照片右上角的「换图 / 编辑」按钮，或先点开照片再点击「更换图片 / 编辑」，即可上传本地图片或粘贴网络链接，修改只保存在当前浏览器的本地存储中。
                   </p>
                   <p>
-                    2. <strong>本地安全持久化</strong>：上传的自定义图片会自动保存在当前浏览器的本地存储中，不会上传到任何外部服务器；随时可以点击「恢复默认图片」一键还原。
+                    2. <strong>为什么重新发布后会恢复默认？</strong>：因为本站是纯本地隐私架构（无后端服务器），在浏览器里修改的图片保存在当前浏览器缓存内，不会自动同步到代码仓库或新域名；如需在每次发布后都永久生效，请将图片放入 <code>src/assets/images/</code> 并在 <code>src/data/scrapbookHome.ts</code> 中引入。
                   </p>
                   <p>
-                    3. <strong>快速切换板块</strong>：右上角与顶部封面入口按钮可随时前往私人句集、句子批量管理与手写图摘；任意页面点击左上角「句」Logo 均可回到主页。
+                    3. <strong>快速切换板块</strong>：全屏封面的左侧导航栏可随时前往私人句集、手写图摘、句子管理与空间画布；任意子页面点击「句」Logo 均可回到主页。
                   </p>
                 </div>
               </div>

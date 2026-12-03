@@ -1,13 +1,24 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { SCRAPBOOK_CONFIG } from "../data/scrapbookHome";
 import { useLiveDate } from "../utils/date";
-import { ArrowUpRightIcon, ImageIcon } from "./icons";
+import {
+  ArrowUpRightIcon,
+  CloseIcon,
+  KeyIcon,
+  LockIcon,
+  MenuIcon,
+} from "./icons";
 
 interface KleinEditorialHeroProps {
   quoteCount: number;
   clipCount: number;
-  onOpenQuotes: () => void;
-  onOpenClips: () => void;
+  starredCount: number;
+  onCreateQuote: () => void;
+  onOpenSpatialQuotes: () => void;
+  onOpenPasscode: () => void;
+  onLock: () => void;
+  onScrollToCollage: () => void;
 }
 
 const MONTH_SHORT_NAMES = [
@@ -28,159 +39,283 @@ const MONTH_SHORT_NAMES = [
 export default function KleinEditorialHero({
   quoteCount,
   clipCount,
-  onOpenQuotes,
-  onOpenClips,
+  starredCount,
+  onCreateQuote,
+  onOpenSpatialQuotes,
+  onOpenPasscode,
+  onLock,
+  onScrollToCollage,
 }: KleinEditorialHeroProps) {
+  const navigate = useNavigate();
   const now = useLiveDate();
   const [bgFailed, setBgFailed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const banner = SCRAPBOOK_CONFIG.editorialBanner;
 
   const dayLabel = String(now.getDate()).padStart(2, "0");
   const monthLabel = MONTH_SHORT_NAMES[now.getMonth()] ?? "Dec";
+  const dateLine = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${dayLabel}`;
+
+  const menuItems: Array<{ label: string; active?: boolean; onClick: () => void }> = [
+    { label: "主页手账", active: true, onClick: onScrollToCollage },
+    { label: "私人句集", onClick: () => navigate("/quotes") },
+    { label: "手写图摘", onClick: () => navigate("/clips") },
+    { label: "句子管理", onClick: () => navigate("/manage") },
+    { label: "空间画布", onClick: onOpenSpatialQuotes },
+    { label: "记一句", onClick: onCreateQuote },
+  ];
+
+  const indexedPillars: Array<{
+    num: string;
+    title: string;
+    desc: string;
+    onClick: () => void;
+  }> = [
+    {
+      num: "1",
+      title: "私人句集",
+      desc: `收藏读过的句子、电影对白与手写墨迹 · ${quoteCount} 句`,
+      onClick: () => navigate("/quotes"),
+    },
+    {
+      num: "2",
+      title: "手写图摘",
+      desc: `拖入照片、GIF 动图或短视频片段，双击以明信片打开 · ${clipCount} 份`,
+      onClick: () => navigate("/clips"),
+    },
+    {
+      num: "3",
+      title: "空间漫游画布",
+      desc: `散落画布自由平移、点击放大聚焦与全景回退 · ★ ${starredCount} 星标`,
+      onClick: onOpenSpatialQuotes,
+    },
+  ];
 
   return (
     <section
-      aria-label="手账封面卷首"
-      className="relative flex min-h-[430px] w-full flex-col items-center justify-between overflow-hidden rounded-[4px] border border-ink/10 bg-[#173137] px-6 py-8 text-center text-[#FAF9F6] shadow-[0_26px_64px_-34px_rgba(20,34,36,0.42)] sm:min-h-[500px] sm:px-10 sm:py-10 lg:min-h-[545px] lg:py-12"
+      aria-label="全屏主页封面与导航"
+      className="relative min-h-[100dvh] w-full overflow-hidden bg-[#152B31] text-[#FAF9F6]"
     >
-      {/* Background artwork (Image 1) with single-shot safe fallback */}
+      {/* Full-bleed background illustration (Image 1 bundled via Vite) */}
       {!bgFailed && (
         <img
           src={banner.backgroundImage}
-          alt="林间山丘手账风景版画背景"
+          alt="林间山丘手账风景版画全屏背景"
           referrerPolicy="no-referrer"
           onError={() => setBgFailed(true)}
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_56%]"
         />
       )}
 
-      {/* Measured contrast scrim so crisp white editorial serif type stays legible over bright celadon grass */}
+      {/* Refined contrast scrim preserving hillside texture and figure silhouettes */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0E2228]/52 via-[#11282F]/42 to-[#0A1A20]/58"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B1D22]/72 via-[#10262C]/54 to-[#08161B]/72"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(12,30,36,0.38)_0%,rgba(12,30,36,0.08)_72%)]"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09181D]/68 via-transparent to-[#09181D]/35"
       />
 
-      {/* Top centered parenthesized date marker matching reference */}
-      <div className="relative z-10 pt-1">
-        <p className="font-sans text-[13px] tracking-[0.14em] text-[#FAF9F6]/90 drop-shadow-[0_1px_10px_rgba(8,20,24,0.45)] sm:text-[14px]">
-          ( {dayLabel} {monthLabel} )
-        </p>
-      </div>
-
-      {/* Center editorial serif headline with hand-drawn oval, sparkles & underline */}
-      <div className="relative z-10 my-auto flex max-w-[780px] flex-col items-center py-6">
-        <h1 className="font-display text-[clamp(2.35rem,5.4vw,4.35rem)] font-normal leading-[1.06] tracking-[-0.015em] text-[#FAF9F6] drop-shadow-[0_3px_22px_rgba(8,20,24,0.5)]">
-          <span className="relative inline-flex flex-wrap items-baseline justify-center gap-x-[0.26em]">
-            {/* Left tiny 4-point sparkle doodles */}
-            <svg
-              viewBox="0 0 36 38"
-              className="pointer-events-none -left-8 -top-1 hidden h-8 w-8 text-[#FAF9F6]/90 sm:absolute sm:block"
-              fill="none"
-              aria-hidden="true"
+      {/* Full-screen Split Architectural Layout matching Image 2 */}
+      <div className="relative z-10 grid min-h-[100dvh] grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[288px_minmax(0,1fr)]">
+        {/* Left Vertical Menu Sidebar with right hairline */}
+        <aside className="flex flex-col justify-between border-b border-[#FAF9F6]/18 lg:border-b-0 lg:border-r lg:border-[#FAF9F6]/22">
+          {/* Top-left brand lockup + mobile menu button */}
+          <div className="flex items-center justify-between px-6 py-5 lg:px-8 lg:pt-8">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="group flex items-center gap-3 text-left transition-opacity hover:opacity-85"
+              aria-label="小句主页"
             >
-              <path
-                d="M17 5c.6 5.2 1.8 6.4 7 7-5.2.6-6.4 1.8-7 7-.6-5.2-1.8-6.4-7-7 5.2-.6 6.4-1.8 7-7Z"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M9 24c.4 3 1.1 3.7 4 4-2.9.3-3.6 1-4 4-.4-3-1.1-3.7-4-4 2.9-.3 3.6-1 4-4Z"
-                stroke="currentColor"
-                strokeWidth="1.05"
-                strokeLinejoin="round"
-              />
-            </svg>
+              <span className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-klein font-serif text-[16px] text-[#FAF9F6] shadow-[0_6px_18px_-6px_rgba(29,53,135,0.8)]">
+                句
+              </span>
+              <span className="font-serif text-[18px] tracking-[0.06em] text-[#FAF9F6]">
+                小句 · XiaoJu
+              </span>
+            </button>
 
-            <span>{banner.line1Prefix}</span>
-
-            <span className="relative inline-block px-2 italic">
-              {banner.line1Circled}
-              {/* Hand-drawn oval loop around "thoughts" */}
-              <svg
-                viewBox="0 0 260 88"
-                preserveAspectRatio="none"
-                className="pointer-events-none -inset-x-2 -inset-y-1.5 absolute h-[calc(100%+12px)] w-[calc(100%+16px)] text-[#FAF9F6]/88"
-                fill="none"
-                aria-hidden="true"
+            <div className="flex items-center gap-2 lg:hidden">
+              <button
+                type="button"
+                aria-label="修改访问密码"
+                onClick={onOpenPasscode}
+                className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-[#FAF9F6]/25 text-[#FAF9F6]/80"
               >
-                <path
-                  d="M19 52C10 24 68 9 144 10c78 1 108 18 104 38-4 20-58 30-132 28C54 74 16 61 24 38"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-          </span>
-
-          <span className="mt-1 block">
-            <span>{banner.line2Prefix} </span>
-            <span className="relative inline-block italic">
-              {banner.line2Underlined}
-              {/* Delicate double horizontal line + small sparkles beneath "reality." */}
-              <svg
-                viewBox="0 0 220 26"
-                preserveAspectRatio="none"
-                className="pointer-events-none -bottom-3.5 left-0 absolute h-5 w-full text-[#FAF9F6]/90"
-                fill="none"
-                aria-hidden="true"
+                <KeyIcon size={14} />
+              </button>
+              <button
+                type="button"
+                aria-label={mobileMenuOpen ? "收起菜单" : "展开菜单"}
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="flex h-9 items-center gap-1.5 rounded-[4px] border border-[#FAF9F6]/25 px-3 text-[13px] text-[#FAF9F6]"
               >
-                <path d="M4 8h206" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
-                <path
-                  d="M36 16h148"
-                  stroke="currentColor"
-                  strokeWidth="1.15"
-                  strokeOpacity="0.85"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M16 4c.4 2.8 1 3.4 3.6 3.8-2.6.4-3.2 1-3.6 3.8-.4-2.8-1-3.4-3.6-3.8 2.6-.4 3.2-1 3.6-3.8Z"
-                  fill="currentColor"
-                />
-                <path
-                  d="M72 13c.3 2 .7 2.4 2.6 2.7-1.9.3-2.3.7-2.6 2.7-.3-2-.7-2.4-2.6-2.7 1.9-.3 2.3-.7 2.6-2.7Z"
-                  fill="currentColor"
-                />
-              </svg>
+                {mobileMenuOpen ? <CloseIcon size={14} /> : <MenuIcon size={14} />}
+                <span>菜单</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile expandable menu */}
+          {mobileMenuOpen && (
+            <nav
+              aria-label="移动端导航"
+              className="border-t border-[#FAF9F6]/15 bg-[#0C1D22]/85 px-6 pb-5 pt-2 backdrop-blur-md lg:hidden"
+            >
+              {menuItems.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    item.onClick();
+                  }}
+                  className="flex w-full items-center gap-2.5 border-b border-[#FAF9F6]/14 py-3 text-left text-[15px] tracking-[0.04em] text-[#FAF9F6]/88 last:border-b-0"
+                >
+                  {item.active ? (
+                    <span className="h-1.5 w-1.5 shrink-0 bg-[#FAF9F6]" />
+                  ) : (
+                    <span className="h-1.5 w-1.5 shrink-0" />
+                  )}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+              <div className="mt-3 flex items-center gap-4 pt-2 text-[13px] text-[#FAF9F6]/65">
+                <button type="button" onClick={onLock} className="inline-flex items-center gap-1.5">
+                  <LockIcon size={13} />
+                  锁定退出
+                </button>
+              </div>
+            </nav>
+          )}
+
+          {/* Desktop bottom-left stacked hairline menu matching reference */}
+          <div className="hidden px-8 pb-9 lg:block">
+            <nav aria-label="主页主导航">
+              {menuItems.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.onClick}
+                  className={`group flex w-full items-center gap-3 border-t border-[#FAF9F6]/16 py-3.5 text-left text-[14.5px] tracking-[0.04em] transition-colors ${
+                    item.active
+                      ? "font-medium text-[#FAF9F6]"
+                      : "text-[#FAF9F6]/68 hover:text-[#FAF9F6]"
+                  }`}
+                >
+                  <span
+                    className={`h-[5px] w-[5px] shrink-0 transition-opacity ${
+                      item.active
+                        ? "bg-[#FAF9F6] opacity-100"
+                        : "bg-[#FAF9F6] opacity-0 group-hover:opacity-60"
+                    }`}
+                  />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="mt-4 flex items-center justify-between border-t border-[#FAF9F6]/16 pt-4 text-[12.5px] text-[#FAF9F6]/55">
+              <button
+                type="button"
+                onClick={onOpenPasscode}
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[#FAF9F6]"
+              >
+                <KeyIcon size={13} />
+                修改密码
+              </button>
+              <button
+                type="button"
+                onClick={onLock}
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-[#FAF9F6]"
+              >
+                <LockIcon size={13} />
+                锁定
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Main Editorial Stage */}
+        <div className="flex flex-col justify-between">
+          {/* Quiet documentary corner line at top right */}
+          <div className="hidden items-center justify-between px-12 pt-8 text-[12px] tracking-[0.16em] text-[#FAF9F6]/62 lg:flex xl:px-16">
+            <span>
+              {SCRAPBOOK_CONFIG.corners.topLeftLocation} · {dateLine}
             </span>
-          </span>
-        </h1>
+            <span>
+              ( {dayLabel} {monthLabel} ) · {SCRAPBOOK_CONFIG.corners.topRightTitle}
+            </span>
+          </div>
 
-        <p className="mt-8 max-w-[540px] font-serif text-[13.5px] leading-[1.9] tracking-[0.03em] text-[#FAF9F6]/90 drop-shadow-[0_1px_12px_rgba(8,20,24,0.55)] sm:text-[14.5px]">
-          {banner.descriptionZh}
-        </p>
+          {/* Upper-middle Editorial Serif Headline */}
+          <div className="mt-auto px-6 pb-8 pt-14 sm:px-12 lg:px-16 lg:pb-10 lg:pt-24">
+            <p className="mb-3 text-[12px] tracking-[0.16em] text-[#FAF9F6]/65 lg:hidden">
+              ( {dayLabel} {monthLabel} ) · {dateLine}
+            </p>
+            <h1
+              style={{ textWrap: "balance" }}
+              className="max-w-[780px] font-serif text-[clamp(2.1rem,4.3vw,3.75rem)] font-normal leading-[1.18] tracking-[-0.015em] text-[#FAF9F6] drop-shadow-[0_3px_22px_rgba(8,18,22,0.45)]"
+            >
+              <span className="block">{banner.headlineLine1}</span>
+              <span className="block">{banner.headlineLine2}</span>
+            </h1>
+            <p className="mt-3.5 font-display text-[19px] italic tracking-[0.02em] text-[#FAF9F6]/78 drop-shadow-[0_2px_14px_rgba(8,18,22,0.4)] sm:text-[22px]">
+              {banner.subheadline}
+            </p>
+          </div>
 
-        {/* Quiet clean primary navigation actions */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={onOpenQuotes}
-            className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[#FAF9F6] px-5 text-[13.5px] font-medium tracking-[0.04em] text-[#173137] shadow-sm transition-colors hover:bg-[#F1EFE9]"
-          >
-            翻开私人句集
-            <ArrowUpRightIcon size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={onOpenClips}
-            className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-[#FAF9F6]/45 bg-[#0F2329]/35 px-4 text-[13.5px] tracking-[0.04em] text-[#FAF9F6] backdrop-blur-[2px] transition-colors hover:border-[#FAF9F6]/80 hover:bg-[#0F2329]/55"
-          >
-            <ImageIcon size={14} />
-            进入手写图摘
-          </button>
+          {/* Lower split band separated by crisp horizontal hairline */}
+          <div className="border-t border-[#FAF9F6]/22 px-6 pb-9 pt-7 sm:px-12 lg:px-16 lg:pb-12 lg:pt-8">
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+              {/* Lower-left CTA matching Image 2 */}
+              <div className="flex flex-wrap items-center gap-4 lg:col-span-5">
+                <button
+                  type="button"
+                  onClick={() => navigate("/quotes")}
+                  className="inline-flex h-11 items-center gap-3 whitespace-nowrap rounded-full border border-[#FAF9F6]/28 bg-[#0C1D22]/75 px-6 text-[14px] tracking-[0.04em] text-[#FAF9F6] backdrop-blur-md transition-colors hover:border-[#FAF9F6]/60 hover:bg-[#0C1D22]/92"
+                >
+                  {banner.ctaLabel}
+                  <ArrowUpRightIcon size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onScrollToCollage}
+                  className="whitespace-nowrap text-[13.5px] tracking-[0.04em] text-[#FAF9F6]/75 underline decoration-[#FAF9F6]/35 underline-offset-4 transition-colors hover:text-[#FAF9F6]"
+                >
+                  继续翻阅手账拼贴
+                </button>
+              </div>
+
+              {/* Lower-right numbered 1 / 2 / 3 editorial index matching Image 2 */}
+              <div className="space-y-4 lg:col-span-6 lg:col-start-7">
+                {indexedPillars.map((pillar) => (
+                  <button
+                    key={pillar.num}
+                    type="button"
+                    onClick={pillar.onClick}
+                    className="group flex w-full items-start gap-4 text-left transition-opacity hover:opacity-100"
+                  >
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0C1D22]/72 text-[12px] font-medium tabular-nums text-[#FAF9F6]/85 ring-1 ring-[#FAF9F6]/22 transition-colors group-hover:bg-klein group-hover:ring-klein">
+                      {pillar.num}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[14.5px] font-medium tracking-[0.03em] text-[#FAF9F6] group-hover:underline group-hover:underline-offset-4">
+                        {pillar.title}
+                      </p>
+                      <p className="mt-0.5 text-[13px] leading-relaxed text-[#FAF9F6]/65">
+                        {pillar.desc}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-
-      {/* Bottom centered archival signature matching reference */}
-      <div className="relative z-10 pb-0.5">
-        <p className="font-sans text-[12px] tracking-[0.14em] text-[#FAF9F6]/82 drop-shadow-[0_1px_8px_rgba(8,20,24,0.5)] sm:text-[12.5px]">
-          ( {banner.signature} · {quoteCount} 句 · {clipCount} 图 )
-        </p>
       </div>
     </section>
   );

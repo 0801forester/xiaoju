@@ -326,6 +326,7 @@ export default function SpatialCanvas({
   const tourTimersRef = useRef<number[]>([]);
   const tourIndexRef = useRef(0);
   const focusedIdRef = useRef<string | null>(null);
+  const lastTapRef = useRef<{ id: string; time: number }>({ id: "", time: 0 });
 
   useEffect(() => {
     focusedIdRef.current = focusedId;
@@ -747,10 +748,19 @@ export default function SpatialCanvas({
       pauseTour();
       const clickedItem = items.find((item) => item.id === drag.cardId);
       if (!clickedItem) return;
+
       if (clickedItem.kind === "clip" && onInspectClip) {
-        onInspectClip(clickedItem.clip);
-        return;
+        const now = performance.now();
+        const isDoubleTap =
+          lastTapRef.current.id === clickedItem.id && now - lastTapRef.current.time < 340;
+        if (isDoubleTap) {
+          lastTapRef.current = { id: "", time: 0 };
+          onInspectClip(clickedItem.clip);
+          return;
+        }
+        lastTapRef.current = { id: clickedItem.id, time: now };
       }
+
       if (focusedIdRef.current === clickedItem.id) {
         zoomOutToOverview(1150);
       } else {
@@ -865,7 +875,9 @@ export default function SpatialCanvas({
                 ? isFocused
                   ? `退出聚焦：${item.quote.text || "手写一句"}`
                   : `聚焦查看：${item.quote.text || "手写一句"}`
-                : `以明信片打开：${item.clip.caption || item.clip.source || item.clip.tag}`;
+                : isFocused
+                  ? `双击打开明信片或再次点击退出：${item.clip.caption || item.clip.source || item.clip.tag}`
+                  : `单击放大聚焦、双击打开明信片：${item.clip.caption || item.clip.source || item.clip.tag}`;
 
             return (
               <div
@@ -881,12 +893,12 @@ export default function SpatialCanvas({
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     pauseTour();
-                    if (item.kind === "clip" && onInspectClip) {
-                      onInspectClip(item.clip);
-                      return;
-                    }
                     if (focusedIdRef.current === item.id) {
-                      zoomOutToOverview(1150);
+                      if (item.kind === "clip" && onInspectClip && event.key === "Enter") {
+                        onInspectClip(item.clip);
+                      } else {
+                        zoomOutToOverview(1150);
+                      }
                     } else {
                       focusOnItem(item, 1250);
                     }
@@ -946,7 +958,7 @@ export default function SpatialCanvas({
                         )}
                         <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-[3px] bg-paper/92 px-2.5 py-1 text-[12px] tracking-[0.04em] text-ink/80 opacity-0 shadow-sm backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
                           <EyeIcon size={12} />
-                          明信片查看
+                          双击明信片
                         </span>
                       </div>
                     )}
@@ -1175,7 +1187,7 @@ export default function SpatialCanvas({
           ) : (
             <p className="text-[12.5px] tracking-[0.04em] text-ink/55">
               {isClipsMode
-                ? "拖拽画布自由漫游 · 单击图片以明信片呈现"
+                ? "拖拽画布自由漫游 · 单击图片放大聚焦 · 双击打开明信片 · Esc 返回全景"
                 : "拖拽画布自由漫游 · 单击书摘放大聚焦 · Esc 返回全景"}
             </p>
           )}
@@ -1183,7 +1195,9 @@ export default function SpatialCanvas({
 
         {focusedItem && (
           <p className="hidden text-[12px] tracking-[0.04em] text-ink/50 sm:block">
-            再次点击或按 Esc 返回拼贴全景
+            {focusedItem.kind === "clip"
+              ? "再次单击返回拼贴全景 · 双击打开明信片"
+              : "再次点击或按 Esc 返回拼贴全景"}
           </p>
         )}
       </div>

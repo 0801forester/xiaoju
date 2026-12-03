@@ -9,6 +9,7 @@ import windowCafeImg from "../assets/images/scrapbook_window_cafe_1796200941484.
 import paperAirplaneImg from "../assets/images/scrapbook_paper_airplane_1796200940561.jpg";
 import watercolorHillsImg from "../assets/images/scrapbook_watercolor_hills_1796200943707.jpg";
 import bicycleAlleyImg from "../assets/images/scrapbook_bicycle_alley_1796200942921.jpg";
+import heroHillsideImg from "../assets/images/hero_hillside_etching.png";
 import { isSafeImageSource } from "./imageClips";
 
 export interface ScrapbookPhotoItem {
@@ -54,13 +55,11 @@ export const SCRAPBOOK_CONFIG = {
     topRightTitle: "XIAOJU TRAVEL & LINE DIARY · VOL. 04",
   },
   editorialBanner: {
-    backgroundImage: "/assets/aistudio/image_c1b51603.png",
-    line1Prefix: "your",
-    line1Circled: "thoughts",
-    line2Prefix: "create your",
-    line2Underlined: "reality.",
-    descriptionZh:
-      "把慢慢经过的字句、窗台微风与手写笔迹，收藏进这一页只属于你的安静风景里。所有书摘与图稿都只留存在当前浏览器，随时翻阅，也随时重写。",
+    backgroundImage: heroHillsideImg,
+    headlineLine1: "把慢慢经过的字句，",
+    headlineLine2: "留成一本可以翻阅的手账",
+    subheadline: "Slow lines, quiet frames & handwritten clippings.",
+    ctaLabel: "翻开私人句集",
     signature: "@xiaoju · 小句手账",
   },
   hero: {
