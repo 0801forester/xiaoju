@@ -20,6 +20,7 @@ export type HoloBlendModeId =
   | "lighten"
   | "screen"
   | "color-dodge"
+  | "plus-lighter"
   | "overlay"
   | "soft-light"
   | "hard-light"
@@ -125,6 +126,7 @@ export const HOLO_BLEND_MODES: HoloBlendModeMeta[] = [
   { id: "lighten", zhLabel: "变亮", enLabel: "Lighten", group: "lighten" },
   { id: "screen", zhLabel: "滤色", enLabel: "Screen", group: "lighten" },
   { id: "color-dodge", zhLabel: "颜色减淡", enLabel: "Color Dodge", group: "lighten" },
+  { id: "plus-lighter", zhLabel: "线性减淡(添加)", enLabel: "Linear Dodge", group: "lighten" },
   { id: "overlay", zhLabel: "叠加", enLabel: "Overlay", group: "contrast" },
   { id: "soft-light", zhLabel: "柔光", enLabel: "Soft Light", group: "contrast" },
   { id: "hard-light", zhLabel: "强光", enLabel: "Hard Light", group: "contrast" },

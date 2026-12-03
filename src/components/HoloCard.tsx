@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { cn } from "../utils/cn";
 import {
+  useCustomTextureConfig,
+  useCustomTextures,
+} from "../utils/customTextures";
+import {
   useHoloBlendMode,
   useHoloIntensity,
   useHoloPreset,
@@ -29,7 +33,7 @@ interface HoloCardProps {
 /**
  * Interactive 3D-tilting physical card shader container.
  * Uses multi-pass substrate, micro-relief engraving, masked foil diffraction,
- * full-card lacquer sweep gloss, and specular bevel rim.
+ * optional custom uploaded texture stacking, full-card lacquer sweep gloss, and specular bevel rim.
  */
 export default function HoloCard({
   children,
@@ -45,10 +49,21 @@ export default function HoloCard({
   const [globalPreset] = useHoloPreset();
   const [intensity] = useHoloIntensity();
   const [blendMode] = useHoloBlendMode();
+  const customTextures = useCustomTextures();
+  const [customConfig] = useCustomTextureConfig();
+
   const preset = presetProp ?? globalPreset;
   const stageRef = useRef<HTMLDivElement>(null);
 
-  const isHoloActive = !disabled && preset !== "none";
+  const activeCustomTexture =
+    !disabled && presetProp === undefined && customConfig.activeId
+      ? customTextures.find((t) => t.id === customConfig.activeId) ?? null
+      : null;
+
+  const hasPreset = !disabled && preset !== "none";
+  const hasCustom = Boolean(activeCustomTexture);
+  const isStageActive = hasPreset || hasCustom;
+  const isExplicitBlend = blendMode !== "auto";
 
   useEffect(() => {
     const el = stageRef.current;
@@ -77,6 +92,8 @@ export default function HoloCard({
       const bgy = 50 + ny * 24;
       const gx = 50 + nx * 38;
       const gy = 50 + ny * 38;
+      const tx = -nx * 8.5;
+      const ty = -ny * 8.5;
 
       const rx = enableTilt ? -ny * tiltMax : 0;
       const ry = enableTilt ? nx * tiltMax : 0;
@@ -88,6 +105,8 @@ export default function HoloCard({
       el.style.setProperty("--bgy", `${bgy.toFixed(2)}%`);
       el.style.setProperty("--gx", `${gx.toFixed(2)}%`);
       el.style.setProperty("--gy", `${gy.toFixed(2)}%`);
+      el.style.setProperty("--tx", `${tx.toFixed(2)}%`);
+      el.style.setProperty("--ty", `${ty.toFixed(2)}%`);
       el.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
       el.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
       el.style.setProperty("--hs", enableTilt ? String(hoverScale) : "1");
@@ -109,6 +128,8 @@ export default function HoloCard({
     el.style.setProperty("--bgy", "50%");
     el.style.setProperty("--gx", "48%");
     el.style.setProperty("--gy", "44%");
+    el.style.setProperty("--tx", "0%");
+    el.style.setProperty("--ty", "0%");
     el.style.setProperty("--rx", "0deg");
     el.style.setProperty("--ry", "0deg");
     el.style.setProperty("--hs", "1");
@@ -118,10 +139,21 @@ export default function HoloCard({
     delete el.dataset.holoActive;
   }, [subtleRest]);
 
-  const foilOverrideStyle: CSSProperties | undefined =
-    blendMode !== "auto"
-      ? { mixBlendMode: blendMode as CSSProperties["mixBlendMode"] }
-      : undefined;
+  const foilOverrideStyle: CSSProperties | undefined = isExplicitBlend
+    ? { mixBlendMode: blendMode as CSSProperties["mixBlendMode"] }
+    : undefined;
+
+  const customLayerStyle: CSSProperties | undefined = activeCustomTexture
+    ? {
+        mixBlendMode: customConfig.blendMode as CSSProperties["mixBlendMode"],
+        opacity: Math.max(0, Math.min(1, customConfig.intensity / 100)),
+        ...(customConfig.mapping === "tile"
+          ? {
+              backgroundImage: `url(${activeCustomTexture.dataUrl})`,
+            }
+          : {}),
+      }
+    : undefined;
 
   return (
     <div
@@ -133,14 +165,15 @@ export default function HoloCard({
     >
       <div
         ref={stageRef}
-        data-holo={isHoloActive ? preset : "none"}
+        data-holo={hasPreset ? preset : "none"}
         data-holo-subtle={subtleRest ? "true" : undefined}
+        data-blend-explicit={isExplicitBlend ? "true" : undefined}
         className={cn("xj-holo-stage relative h-full w-full", innerClassName)}
         style={{ "--holo-int": (intensity / 100).toFixed(3) } as CSSProperties}
       >
         {children}
 
-        {isHoloActive && (
+        {hasPreset && (
           <>
             <div aria-hidden="true" className="xj-holo-substrate" data-holo={preset} />
             <div aria-hidden="true" className="xj-holo-relief" data-holo={preset} />
@@ -150,8 +183,31 @@ export default function HoloCard({
               data-holo={preset}
               style={foilOverrideStyle}
             />
-            <div aria-hidden="true" className="xj-holo-gloss" data-holo={preset} />
-            <div aria-hidden="true" className="xj-holo-rim" data-holo={preset} />
+          </>
+        )}
+
+        {activeCustomTexture && (
+          <div
+            aria-hidden="true"
+            className="xj-holo-custom"
+            data-custom-mapping={customConfig.mapping}
+            style={customLayerStyle}
+          >
+            {customConfig.mapping !== "tile" && (
+              <img
+                src={activeCustomTexture.dataUrl}
+                alt=""
+                draggable={false}
+                className="xj-holo-custom-img"
+              />
+            )}
+          </div>
+        )}
+
+        {isStageActive && (
+          <>
+            <div aria-hidden="true" className="xj-holo-gloss" data-holo={hasPreset ? preset : "custom"} />
+            <div aria-hidden="true" className="xj-holo-rim" data-holo={hasPreset ? preset : "custom"} />
           </>
         )}
       </div>
