@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Quote } from "../data/quotes";
-import type { ImageClip } from "../data/imageClips";
+import { detectMediaTypeFromUrl, type ImageClip } from "../data/imageClips";
 import {
   buildSpatialClipItems,
   buildSpatialItems,
@@ -8,13 +8,14 @@ import {
   type SpatialItem,
 } from "../data/spatialItems";
 import QuoteArtwork from "./QuoteArtwork";
+import ClipMedia from "./ClipMedia";
 import { cn } from "../utils/cn";
 import {
   ArrowUpRightIcon,
   CardsIcon,
   EyeIcon,
   GridIcon,
-  ImageIcon,
+  HomeIcon,
   LockIcon,
   PauseIcon,
   PlayIcon,
@@ -59,6 +60,7 @@ interface SpatialCanvasProps {
   quotes?: Quote[];
   clips?: ImageClip[];
   onSwitchView: (nextView: "masonry" | "carousel") => void;
+  onGoHome?: () => void;
   onEdit?: (quote: Quote) => void;
   onStar?: (quote: Quote) => void;
   onInspectClip?: (clip: ImageClip) => void;
@@ -196,6 +198,7 @@ export default function SpatialCanvas({
   quotes = [],
   clips,
   onSwitchView,
+  onGoHome,
   onEdit,
   onStar,
   onInspectClip,
@@ -922,27 +925,27 @@ export default function SpatialCanvas({
                   >
                     {item.kind === "quote" ? (
                       <QuoteArtwork quote={item.quote} />
-                    ) : brokenClipIds[item.clip.id] ? (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-stone-warm text-ink/45">
-                        <ImageIcon size={24} />
-                        <span className="text-[11px] tracking-[0.04em]">图片暂无法加载</span>
-                      </div>
                     ) : (
-                      <div className="relative h-full w-full bg-white p-2.5">
-                        <img
-                          src={item.clip.src}
-                          alt={item.clip.caption || item.clip.source || item.clip.tag}
-                          referrerPolicy="no-referrer"
-                          draggable={false}
-                          onError={() =>
+                      <div className="relative h-full w-full overflow-hidden">
+                        <ClipMedia
+                          clip={item.clip}
+                          className="h-full w-full object-cover"
+                          broken={Boolean(brokenClipIds[item.clip.id])}
+                          onBroken={() =>
                             setBrokenClipIds((prev) =>
                               prev[item.clip.id] ? prev : { ...prev, [item.clip.id]: true },
                             )
                           }
-                          className="h-full w-full rounded-[2px] object-cover"
                         />
-                        <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-[3px] bg-paper/92 px-2 py-1 text-[9.5px] tracking-[0.06em] text-ink/75 opacity-0 shadow-sm backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
-                          <EyeIcon size={10} />
+                        {detectMediaTypeFromUrl(item.clip.src, item.clip.mediaType) !== "image" && (
+                          <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-[3px] bg-ink/75 px-2 py-0.5 font-display text-[11px] uppercase tracking-[0.08em] text-paper backdrop-blur-sm">
+                            {detectMediaTypeFromUrl(item.clip.src, item.clip.mediaType) === "video"
+                              ? "VIDEO"
+                              : "GIF"}
+                          </span>
+                        )}
+                        <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-[3px] bg-paper/92 px-2.5 py-1 text-[12px] tracking-[0.04em] text-ink/80 opacity-0 shadow-sm backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
+                          <EyeIcon size={12} />
                           明信片查看
                         </span>
                       </div>
@@ -955,48 +958,66 @@ export default function SpatialCanvas({
         </div>
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center px-6 text-center">
-          <p className="font-serif text-[16px] text-ink/70">
+          <p className="font-serif text-[18px] text-ink/75">
             {isClipsMode ? "当前筛选下还没有图摘" : "当前筛选下还没有书摘"}
           </p>
           <button
             type="button"
             data-spatial-hud="true"
             onClick={() => onSwitchView("masonry")}
-            className="mt-4 rounded-[4px] border border-ink/15 px-4 py-2 text-[11px] tracking-[0.06em] text-ink/65 transition-colors hover:border-klein/40 hover:text-klein"
+            className="mt-4 rounded-[4px] border border-ink/15 px-4 py-2 text-[13.5px] tracking-[0.04em] text-ink/75 transition-colors hover:border-klein/40 hover:text-klein"
           >
             {isClipsMode ? "回到瀑布流视图" : "回到画廊视图"}
           </button>
         </div>
       )}
 
-      {/* Top-left: restrained view switcher */}
+      {/* Top-left: clear labeled view switcher + Home Logo */}
       <div
         data-spatial-hud="true"
-        className="fixed left-4 top-4 z-40 flex items-center gap-2 sm:left-6 sm:top-6"
+        className="pointer-events-auto fixed left-4 top-4 z-[60] flex flex-wrap items-center gap-2 sm:left-6 sm:top-6"
       >
+        {onGoHome && (
+          <button
+            type="button"
+            title="回到小句手账主页"
+            aria-label="回到小句手账主页"
+            onClick={onGoHome}
+            className="flex h-10 items-center gap-2 rounded-[4px] border border-ink/12 bg-paper/92 px-3 text-[13px] text-ink/80 shadow-sm backdrop-blur-md transition-colors hover:border-klein/40 hover:text-klein"
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-[3px] bg-klein font-serif text-[13px] text-paper">
+              句
+            </span>
+            <HomeIcon size={13} className="hidden sm:block" />
+            <span className="hidden sm:inline">主页</span>
+          </button>
+        )}
+
         <div
           role="group"
           aria-label="切换视图"
-          className="inline-flex h-10 items-center gap-[3px] rounded-[4px] border border-ink/10 bg-paper/90 p-1 backdrop-blur-md"
+          className="inline-flex h-10 items-center gap-1 rounded-[4px] border border-ink/12 bg-paper/92 p-1 shadow-sm backdrop-blur-md"
         >
           <button
             type="button"
-            title={isClipsMode ? "瀑布流视图" : "画廊视图"}
+            title={isClipsMode ? "切换回瀑布流视图" : "切换回画廊视图"}
             aria-label={isClipsMode ? "瀑布流视图" : "画廊视图"}
             onClick={() => onSwitchView("masonry")}
-            className="flex h-8 w-8 items-center justify-center rounded-[3px] text-ink/40 transition-colors hover:text-ink"
+            className="flex h-8 items-center gap-1.5 rounded-[3px] px-2.5 text-[12.5px] text-ink/65 transition-colors hover:bg-white/70 hover:text-klein"
           >
             <GridIcon size={14} />
+            <span>{isClipsMode ? "瀑布流" : "画廊"}</span>
           </button>
           {!isClipsMode && (
             <button
               type="button"
-              title="大卡片翻阅"
+              title="切换为大卡片翻阅"
               aria-label="大卡片翻阅"
               onClick={() => onSwitchView("carousel")}
-              className="flex h-8 w-8 items-center justify-center rounded-[3px] text-ink/40 transition-colors hover:text-ink"
+              className="flex h-8 items-center gap-1.5 rounded-[3px] px-2.5 text-[12.5px] text-ink/65 transition-colors hover:bg-white/70 hover:text-klein"
             >
               <CardsIcon size={14} />
+              <span className="hidden sm:inline">大卡片</span>
             </button>
           )}
           <button
@@ -1004,24 +1025,25 @@ export default function SpatialCanvas({
             title="空间拼贴画布"
             aria-label="空间拼贴画布"
             aria-pressed="true"
-            className="flex h-8 w-8 items-center justify-center rounded-[3px] bg-white text-klein shadow-[0_1px_2px_rgba(28,25,23,0.08)]"
+            className="flex h-8 items-center gap-1.5 rounded-[3px] bg-white px-2.5 text-[12.5px] font-medium text-klein shadow-[0_1px_2px_rgba(28,25,23,0.08)]"
           >
             <SpatialCanvasIcon size={14} />
+            <span>空间拼贴</span>
           </button>
         </div>
       </div>
 
-      {/* Top-right: restrained yet prominent Auto Tour toggle & Reset */}
+      {/* Top-right: Auto Tour toggle & Reset */}
       <div
         data-spatial-hud="true"
-        className="fixed right-4 top-4 z-40 flex items-center gap-2 sm:right-6 sm:top-6"
+        className="pointer-events-auto fixed right-4 top-4 z-[60] flex items-center gap-2 sm:right-6 sm:top-6"
       >
         <button
           type="button"
           onClick={handleResetOverview}
           title="回到拼贴全景"
           aria-label="回到拼贴全景"
-          className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-ink/10 bg-paper/90 px-3 text-[11px] tracking-[0.04em] text-ink/65 backdrop-blur-md transition-colors hover:border-ink/25 hover:text-ink"
+          className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-ink/12 bg-paper/92 px-3 text-[13px] tracking-[0.04em] text-ink/75 shadow-sm backdrop-blur-md transition-colors hover:border-ink/25 hover:text-ink"
         >
           <RefreshIcon size={13} />
           <span className="hidden sm:inline">全景</span>
@@ -1032,7 +1054,7 @@ export default function SpatialCanvas({
           onClick={handleToggleAutoTour}
           aria-pressed={autoTour}
           className={cn(
-            "flex h-10 items-center gap-2 whitespace-nowrap rounded-[4px] border px-4 text-[11px] tracking-[0.04em] backdrop-blur-md transition-colors",
+            "flex h-10 items-center gap-2 whitespace-nowrap rounded-[4px] border px-4 text-[13px] tracking-[0.04em] shadow-sm backdrop-blur-md transition-colors",
             autoTour
               ? "border-klein/35 bg-klein text-paper shadow-[0_8px_22px_-10px_rgba(29,53,135,0.65)] hover:bg-klein-deep"
               : "border-ink/15 bg-paper/92 text-ink/80 hover:border-klein/40 hover:text-klein",
@@ -1040,7 +1062,7 @@ export default function SpatialCanvas({
         >
           {autoTour ? <PauseIcon size={12} /> : <PlayIcon size={12} />}
           <span>自动导览</span>
-          <span className={cn("text-[10px]", autoTour ? "text-paper/75" : "text-ink/40")}>
+          <span className={cn("hidden text-[11.5px] sm:inline", autoTour ? "text-paper/80" : "text-ink/45")}>
             {autoTour ? "进行中" : "已暂停"}
           </span>
         </button>
@@ -1051,9 +1073,9 @@ export default function SpatialCanvas({
             onClick={onLock}
             title="锁定并退出"
             aria-label="锁定并退出"
-            className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-ink/10 bg-paper/90 text-ink/45 backdrop-blur-md transition-colors hover:border-ink/25 hover:text-ink"
+            className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/92 text-ink/50 shadow-sm backdrop-blur-md transition-colors hover:border-ink/25 hover:text-ink"
           >
-            <LockIcon size={13} />
+            <LockIcon size={14} />
           </button>
         )}
       </div>
@@ -1061,13 +1083,13 @@ export default function SpatialCanvas({
       {/* Bottom editorial metadata / gentle guidance */}
       <div
         data-spatial-hud="true"
-        className="pointer-events-none fixed bottom-4 left-4 right-4 z-40 flex flex-wrap items-end justify-between gap-3 sm:bottom-6 sm:left-6 sm:right-6"
+        className="pointer-events-none fixed bottom-4 left-4 right-4 z-[60] flex flex-wrap items-end justify-between gap-3 sm:bottom-6 sm:left-6 sm:right-6"
       >
         <div className="min-w-0">
           {focusedItem ? (
             focusedItem.kind === "quote" ? (
-              <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-[11.5px] tracking-[0.04em] text-ink/75">
-                <span className="font-display text-[12px] tracking-[0.12em] text-ink/50 tabular-nums">
+              <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-[13px] tracking-[0.03em] text-ink/80">
+                <span className="font-display text-[13px] tracking-[0.12em] text-ink/55 tabular-nums">
                   {String(focusedIndex + 1).padStart(2, "0")} /{" "}
                   {String(items.length).padStart(2, "0")}
                 </span>
@@ -1080,36 +1102,36 @@ export default function SpatialCanvas({
                 <span aria-hidden="true" className="text-ink/25">
                   ·
                 </span>
-                <span className="text-ink/55"># {focusedItem.quote.tag}</span>
+                <span className="text-ink/60"># {focusedItem.quote.tag}</span>
                 {onStar && (
                   <button
                     type="button"
                     aria-label={focusedItem.quote.favorite ? "取消星标" : "加入星标"}
                     onClick={() => onStar(focusedItem.quote)}
                     className={cn(
-                      "ml-1 inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/85 backdrop-blur-sm transition-colors",
+                      "ml-1 inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/90 backdrop-blur-sm transition-colors",
                       focusedItem.quote.favorite
                         ? "border-klein/35 text-klein"
-                        : "text-ink/45 hover:border-klein/35 hover:text-klein",
+                        : "text-ink/50 hover:border-klein/35 hover:text-klein",
                     )}
                   >
-                    <StarIcon size={12} filled={focusedItem.quote.favorite} />
+                    <StarIcon size={13} filled={focusedItem.quote.favorite} />
                   </button>
                 )}
                 {onEdit && (
                   <button
                     type="button"
                     onClick={() => onEdit(focusedItem.quote)}
-                    className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-ink/12 bg-paper/85 px-2.5 text-[10.5px] tracking-[0.04em] text-ink/70 backdrop-blur-sm transition-colors hover:border-klein/35 hover:text-klein"
+                    className="inline-flex h-8 items-center gap-1 rounded-[4px] border border-ink/12 bg-paper/90 px-3 text-[12.5px] tracking-[0.04em] text-ink/80 backdrop-blur-sm transition-colors hover:border-klein/35 hover:text-klein"
                   >
                     编辑
-                    <ArrowUpRightIcon size={10} />
+                    <ArrowUpRightIcon size={11} />
                   </button>
                 )}
               </div>
             ) : (
-              <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-[11.5px] tracking-[0.04em] text-ink/75">
-                <span className="font-display text-[12px] tracking-[0.12em] text-ink/50 tabular-nums">
+              <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-[13px] tracking-[0.03em] text-ink/80">
+                <span className="font-display text-[13px] tracking-[0.12em] text-ink/55 tabular-nums">
                   {String(focusedIndex + 1).padStart(2, "0")} /{" "}
                   {String(items.length).padStart(2, "0")}
                 </span>
@@ -1122,36 +1144,36 @@ export default function SpatialCanvas({
                 <span aria-hidden="true" className="text-ink/25">
                   ·
                 </span>
-                <span className="text-ink/55">{focusedItem.clip.tag}</span>
+                <span className="text-ink/60">{focusedItem.clip.tag}</span>
                 {onToggleClipStar && (
                   <button
                     type="button"
                     aria-label={focusedItem.clip.favorite ? "取消星标" : "加入星标"}
                     onClick={() => onToggleClipStar(focusedItem.clip)}
                     className={cn(
-                      "ml-1 inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/85 backdrop-blur-sm transition-colors",
+                      "ml-1 inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-ink/12 bg-paper/90 backdrop-blur-sm transition-colors",
                       focusedItem.clip.favorite
                         ? "border-klein/35 text-klein"
-                        : "text-ink/45 hover:border-klein/35 hover:text-klein",
+                        : "text-ink/50 hover:border-klein/35 hover:text-klein",
                     )}
                   >
-                    <StarIcon size={12} filled={focusedItem.clip.favorite} />
+                    <StarIcon size={13} filled={focusedItem.clip.favorite} />
                   </button>
                 )}
                 {onInspectClip && (
                   <button
                     type="button"
                     onClick={() => onInspectClip(focusedItem.clip)}
-                    className="inline-flex h-7 items-center gap-1 rounded-[4px] bg-klein px-2.5 text-[10.5px] tracking-[0.04em] text-paper transition-colors hover:bg-klein-deep"
+                    className="inline-flex h-8 items-center gap-1 rounded-[4px] bg-klein px-3 text-[12.5px] tracking-[0.04em] text-paper transition-colors hover:bg-klein-deep"
                   >
                     明信片查看
-                    <ArrowUpRightIcon size={10} />
+                    <ArrowUpRightIcon size={11} />
                   </button>
                 )}
               </div>
             )
           ) : (
-            <p className="text-[11px] tracking-[0.04em] text-ink/45">
+            <p className="text-[12.5px] tracking-[0.04em] text-ink/55">
               {isClipsMode
                 ? "拖拽画布自由漫游 · 单击图片以明信片呈现"
                 : "拖拽画布自由漫游 · 单击书摘放大聚焦 · Esc 返回全景"}
@@ -1160,7 +1182,7 @@ export default function SpatialCanvas({
         </div>
 
         {focusedItem && (
-          <p className="hidden text-[10.5px] tracking-[0.05em] text-ink/40 sm:block">
+          <p className="hidden text-[12px] tracking-[0.04em] text-ink/50 sm:block">
             再次点击或按 Esc 返回拼贴全景
           </p>
         )}

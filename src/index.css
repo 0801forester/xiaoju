@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap");
 @import "tailwindcss";
 
 @theme {
@@ -14,6 +14,7 @@
   --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-brush: "Ma Shan Zheng", "STKaiti", "KaiTi", "Noto Serif SC", cursive;
   --font-display: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+  --font-script: "Caveat", "Long Cang", "Noto Serif SC", cursive;
 
   --radius-label: 4px;
 }
@@ -27,6 +28,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+    font-size: 16px;
   }
 
   body {
@@ -34,6 +36,7 @@
     background-color: #faf9f6;
     color: #1c1917;
     font-family: var(--font-sans);
+    font-size: 15px;
     font-weight: 400;
     letter-spacing: 0.01em;
   }

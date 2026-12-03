@@ -331,3 +331,31 @@ export function UndoIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1v-9.5Z" />
+      <path d="M9.5 21v-6.5h5V21" />
+    </svg>
+  );
+}
+
+export function ListCheckIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M10 6h10M10 12h10M10 18h10" />
+      <path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17" />
+    </svg>
+  );
+}
+
+export function TrashIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4.5 6.5h15M9.5 6.5V4.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2" />
+      <path d="M6.5 6.5 7.5 19.5a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-13" />
+    </svg>
+  );
+}
+

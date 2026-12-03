@@ -548,11 +548,14 @@ export function createBlankQuote(): Quote {
 }
 
 export const NAV_ITEMS = [
-  { id: "all", label: "全部小句", en: "All quotes" },
-  { id: "starred", label: "我的星标", en: "Starred" },
-  { id: "film", label: "电影切片", en: "From films" },
-  { id: "clips", label: "手写图摘", en: "Saved images" },
-  { id: "random", label: "随机翻阅", en: "Shuffle" },
+  { id: "home", label: "手账主页", en: "Diary home", path: "/" },
+  { id: "all", label: "全部小句", en: "All quotes", path: "/quotes" },
+  { id: "starred", label: "我的星标", en: "Starred", path: "/starred" },
+  { id: "film", label: "电影切片", en: "From films", path: "/film" },
+  { id: "manage", label: "句子管理", en: "Manage", path: "/manage" },
+  { id: "clips", label: "手写图摘", en: "Saved images", path: "/clips" },
+  { id: "random", label: "随机翻阅", en: "Shuffle", path: "/quotes" },
 ] as const;
 
 export type NavId = (typeof NAV_ITEMS)[number]["id"];
+

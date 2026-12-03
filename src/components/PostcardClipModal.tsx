@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { CLIP_TAGS, type ImageClip } from "../data/imageClips";
+import {
+  CLIP_TAGS,
+  detectMediaTypeFromUrl,
+  type ImageClip,
+} from "../data/imageClips";
+import ClipMedia from "./ClipMedia";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
   DownloadIcon,
-  ImageIcon,
   StarIcon,
 } from "./icons";
 import { cn } from "../utils/cn";
@@ -89,19 +93,19 @@ export default function PostcardClipModal({
     >
       {/* Top bar */}
       <header className="flex shrink-0 items-center justify-between px-4 py-3.5 sm:px-8">
-        <div className="flex items-center gap-3 text-[11px] tracking-[0.14em] text-paper/65">
+        <div className="flex items-center gap-3 text-[13px] tracking-[0.1em] text-paper/75">
           <span className="font-display tabular-nums text-paper">
             ({index + 1}) / ({clips.length})
           </span>
-          <span aria-hidden="true" className="text-paper/30">
+          <span aria-hidden="true" className="text-paper/35">
             ·
           </span>
           <span>{clip.tag}</span>
-          <span aria-hidden="true" className="hidden text-paper/30 sm:inline">
+          <span aria-hidden="true" className="hidden text-paper/35 sm:inline">
             ·
           </span>
-          <span className="hidden font-display tabular-nums text-paper/45 sm:inline">
-            {clip.date}
+          <span className="hidden font-display tabular-nums text-paper/60 sm:inline">
+            {clip.capturedAt || clip.date}
           </span>
         </div>
 
@@ -109,7 +113,7 @@ export default function PostcardClipModal({
           type="button"
           onClick={onClose}
           aria-label="关闭明信片查看"
-          className="flex h-9 items-center gap-2 rounded-[4px] border border-paper/18 px-3 text-[11px] tracking-[0.08em] text-paper/80 transition-colors hover:border-paper/40 hover:bg-paper/10 hover:text-paper"
+          className="flex h-9 items-center gap-2 rounded-[4px] border border-paper/20 px-3.5 text-[12.5px] tracking-[0.06em] text-paper/85 transition-colors hover:border-paper/45 hover:bg-paper/10 hover:text-paper"
         >
           <span className="hidden sm:inline">ESC</span>
           <CloseIcon size={14} />
@@ -147,10 +151,10 @@ export default function PostcardClipModal({
               {/* Postcard header row: title + SVG postal cancellation stamp */}
               <div className="flex items-start justify-between gap-4 pb-5 sm:pb-6">
                 <div className="min-w-0 pt-1">
-                  <p className="font-display text-[17px] font-medium uppercase tracking-[0.18em] text-ink/85 sm:text-[21px]">
+                  <p className="font-display text-[18px] font-medium uppercase tracking-[0.16em] text-ink/85 sm:text-[22px]">
                     XIAOJU ARCHIVE
                   </p>
-                  <p className="mt-1 font-serif text-[11px] tracking-[0.08em] text-ink/45">
+                  <p className="mt-1 font-serif text-[13px] tracking-[0.06em] text-ink/55">
                     手写图摘 · 私人明信片
                   </p>
                 </div>
@@ -266,28 +270,24 @@ export default function PostcardClipModal({
                       />
                     </svg>
 
-                    {brokenIds[clip.id] ? (
-                      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 bg-stone-warm text-ink/40">
-                        <ImageIcon size={24} />
-                        <span className="text-[11px]">图片暂无法加载</span>
-                      </div>
-                    ) : (
-                      <div className="overflow-hidden bg-stone-warm/40">
-                        <img
-                          src={clip.src}
-                          alt={clip.caption || clip.source || clip.tag}
-                          referrerPolicy="no-referrer"
-                          onError={() => onMarkBroken(clip.id)}
-                          className="mx-auto max-h-[340px] w-full object-contain"
-                        />
-                      </div>
-                    )}
+                    <div className="overflow-hidden bg-stone-warm/40">
+                      <ClipMedia
+                        clip={clip}
+                        controls
+                        autoPlay
+                        muted={false}
+                        loop
+                        broken={Boolean(brokenIds[clip.id])}
+                        onBroken={() => onMarkBroken(clip.id)}
+                        className="mx-auto max-h-[340px] w-full object-contain"
+                      />
+                    </div>
 
-                    <div className="mt-2.5 flex items-center justify-between px-0.5 text-[10px] tracking-[0.06em] text-ink/45">
+                    <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5 text-[12px] tracking-[0.04em] text-ink/55">
                       <span className="truncate font-serif">
                         {clip.source || "手写印片"}
                       </span>
-                      <span className="font-display tabular-nums">{clip.date}</span>
+                      <span className="shrink-0 font-display tabular-nums">{clip.date}</span>
                     </div>
                   </div>
                 </div>
@@ -298,7 +298,7 @@ export default function PostcardClipModal({
                 {/* Right Zone: Ruled Correspondence Lines */}
                 <div className="flex min-w-0 flex-col justify-between pt-2 md:pt-5">
                   <div>
-                    <p className="mb-2 text-[9.5px] uppercase tracking-[0.2em] text-ink/38">
+                    <p className="mb-2 text-[11.5px] uppercase tracking-[0.16em] text-ink/50">
                       Handwritten note · 摘录与手记
                     </p>
                     <textarea
@@ -310,13 +310,13 @@ export default function PostcardClipModal({
                         onUpdateClip({ ...clip, caption: event.target.value })
                       }
                       placeholder="在这里记下图片里的手写句子，或留一段自己的读后感…"
-                      className="xj-postcard-lines w-full resize-none border-0 bg-transparent px-0.5 py-0 font-['Long_Cang',_'Noto_Serif_SC',_serif] text-[18px] leading-[2rem] tracking-[0.04em] text-ink/85 outline-none placeholder:font-serif placeholder:text-[13px] placeholder:text-ink/30"
+                      className="xj-postcard-lines w-full resize-none border-0 bg-transparent px-0.5 py-0 font-['Long_Cang',_'Noto_Serif_SC',_serif] text-[19px] leading-[2rem] tracking-[0.04em] text-ink/90 outline-none placeholder:font-serif placeholder:text-[14px] placeholder:text-ink/35"
                     />
                   </div>
 
                   <div className="mt-5 space-y-3 border-t border-ink/12 pt-4">
                     <div className="flex items-center gap-2">
-                      <span className="shrink-0 font-serif text-[11px] text-ink/45">
+                      <span className="shrink-0 font-serif text-[13px] text-ink/60">
                         出处 / 博主
                       </span>
                       <input
@@ -327,11 +327,11 @@ export default function PostcardClipModal({
                           onUpdateClip({ ...clip, source: event.target.value })
                         }
                         placeholder="写下博主名、书名或电影出处…"
-                        className="h-[32px] min-w-0 flex-1 border-b border-ink/15 bg-transparent px-1 font-serif text-[12.5px] text-ink/85 outline-none transition-colors placeholder:text-ink/28 focus:border-klein"
+                        className="h-[36px] min-w-0 flex-1 border-b border-ink/18 bg-transparent px-1 font-serif text-[14px] text-ink/90 outline-none transition-colors placeholder:text-ink/32 focus:border-klein"
                       />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       {CLIP_TAGS.map((tag) => {
                         const selected = clip.tag === tag;
                         return (
@@ -340,10 +340,10 @@ export default function PostcardClipModal({
                             type="button"
                             onClick={() => onUpdateClip({ ...clip, tag })}
                             className={cn(
-                              "rounded-[3px] border px-2.5 py-1 text-[10px] tracking-[0.05em] transition-colors",
+                              "rounded-[3px] border px-3 py-1 text-[12.5px] tracking-[0.04em] transition-colors",
                               selected
                                 ? "border-klein bg-klein text-paper"
-                                : "border-ink/15 bg-white/50 text-ink/60 hover:border-ink/30 hover:text-ink",
+                                : "border-ink/15 bg-white/55 text-ink/70 hover:border-ink/30 hover:text-ink",
                             )}
                           >
                             {tag}
@@ -358,15 +358,38 @@ export default function PostcardClipModal({
           </div>
 
           {/* Layer 2: Serrated Postage-Stamp Edge Sheet tucked below bottom-right */}
-          <div className="relative z-0 mx-auto mt-4 w-[94%] md:ml-auto md:mr-4 md:-mt-3 md:w-[68%]">
+          <div className="relative z-0 mx-auto mt-4 w-[94%] md:ml-auto md:mr-4 md:-mt-3 md:w-[74%]">
             <div className="xj-stamp-perforated px-5 pb-4 pt-5 text-ink sm:px-7 sm:pt-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-[10.5px] tracking-[0.06em] text-ink/55">
-                  <span className="font-display text-[11px] uppercase tracking-[0.16em] text-ink/75">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] tracking-[0.04em] text-ink/60">
+                  <span className="font-display text-[12px] uppercase tracking-[0.14em] text-ink/80">
                     Edition · {String(index + 1).padStart(2, "0")}
                   </span>
+                  {detectMediaTypeFromUrl(clip.src, clip.mediaType) !== "image" && (
+                    <span className="rounded-[2px] bg-klein/12 px-1.5 py-0.5 font-display text-[11px] uppercase text-klein">
+                      {detectMediaTypeFromUrl(clip.src, clip.mediaType)}
+                    </span>
+                  )}
+                  {clip.dimensions && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-display tabular-nums">{clip.dimensions}</span>
+                    </>
+                  )}
+                  {clip.duration !== undefined && clip.duration > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-display tabular-nums">{clip.duration}s</span>
+                    </>
+                  )}
+                  {clip.fileSizeLabel && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-display tabular-nums">{clip.fileSizeLabel}</span>
+                    </>
+                  )}
                   <span aria-hidden="true">·</span>
-                  <span>仅存于本地浏览器</span>
+                  <span>{clip.capturedAt || clip.date}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -374,23 +397,23 @@ export default function PostcardClipModal({
                     type="button"
                     onClick={() => onToggleStar(clip)}
                     className={cn(
-                      "flex h-8 items-center gap-1.5 rounded-[3px] border px-3 text-[11px] tracking-[0.04em] transition-colors",
+                      "flex h-9 items-center gap-1.5 rounded-[3px] border px-3 text-[12.5px] tracking-[0.04em] transition-colors",
                       clip.favorite
                         ? "border-klein bg-klein text-paper"
-                        : "border-ink/15 bg-white/70 text-ink/70 hover:border-klein/40 hover:text-klein",
+                        : "border-ink/15 bg-white/75 text-ink/75 hover:border-klein/40 hover:text-klein",
                     )}
                   >
-                    <StarIcon size={12} filled={clip.favorite} />
+                    <StarIcon size={13} filled={clip.favorite} />
                     {clip.favorite ? "已星标" : "星标"}
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onDownloadClip(clip)}
-                    className="flex h-8 items-center gap-1.5 rounded-[3px] border border-ink/15 bg-white/70 px-3 text-[11px] tracking-[0.04em] text-ink/75 transition-colors hover:border-klein/40 hover:text-klein"
+                    className="flex h-9 items-center gap-1.5 rounded-[3px] border border-ink/15 bg-white/75 px-3 text-[12.5px] tracking-[0.04em] text-ink/80 transition-colors hover:border-klein/40 hover:text-klein"
                   >
-                    <DownloadIcon size={12} />
-                    保存原图
+                    <DownloadIcon size={13} />
+                    保存原件
                   </button>
 
                   {confirmDelete ? (
@@ -410,14 +433,14 @@ export default function PostcardClipModal({
                             onClose();
                           }
                         }}
-                        className="flex h-8 items-center rounded-[3px] bg-rose-700 px-3 text-[11px] tracking-[0.04em] text-paper hover:bg-rose-800"
+                        className="flex h-9 items-center rounded-[3px] bg-rose-700 px-3 text-[12.5px] tracking-[0.04em] text-paper hover:bg-rose-800"
                       >
                         确认移除
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(false)}
-                        className="flex h-8 items-center rounded-[3px] border border-ink/15 px-2.5 text-[11px] text-ink/65 hover:text-ink"
+                        className="flex h-9 items-center rounded-[3px] border border-ink/15 px-3 text-[12.5px] text-ink/70 hover:text-ink"
                       >
                         取消
                       </button>
@@ -426,7 +449,7 @@ export default function PostcardClipModal({
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="flex h-8 items-center rounded-[3px] border border-ink/12 px-2.5 text-[10.5px] tracking-[0.04em] text-ink/45 transition-colors hover:border-rose-600/40 hover:text-rose-700"
+                      className="flex h-9 items-center rounded-[3px] border border-ink/12 px-3 text-[12.5px] tracking-[0.04em] text-ink/55 transition-colors hover:border-rose-600/40 hover:text-rose-700"
                     >
                       移除
                     </button>
@@ -441,18 +464,18 @@ export default function PostcardClipModal({
                     onClick={() =>
                       onSelectId(clips[(index - 1 + clips.length) % clips.length].id)
                     }
-                    className="flex h-8 items-center gap-1 text-[11px] text-ink/65"
+                    className="flex h-9 items-center gap-1 text-[13px] text-ink/75"
                   >
-                    <ChevronLeftIcon size={13} />
+                    <ChevronLeftIcon size={14} />
                     上一张
                   </button>
                   <button
                     type="button"
                     onClick={() => onSelectId(clips[(index + 1) % clips.length].id)}
-                    className="flex h-8 items-center gap-1 text-[11px] text-ink/65"
+                    className="flex h-9 items-center gap-1 text-[13px] text-ink/75"
                   >
                     下一张
-                    <ChevronRightIcon size={13} />
+                    <ChevronRightIcon size={14} />
                   </button>
                 </div>
               )}
