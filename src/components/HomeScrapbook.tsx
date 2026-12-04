@@ -14,6 +14,7 @@ import {
 import { deleteMediaBlob, extractIdbKey, isIdbMediaRef, useResolvedMediaUrl } from "../utils/mediaStore";
 import KleinEditorialHero from "./KleinEditorialHero";
 import HoloCard from "./HoloCard";
+import { ScrollParallax, ScrollProgressBar, ScrollReveal } from "./ScrollMotion";
 import {
   ArrowUpRightIcon,
   CloseIcon,
@@ -405,6 +406,9 @@ export default function HomeScrapbook({
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-hidden bg-paper text-ink">
+      {/* Hairline scroll reading progress thread */}
+      <ScrollProgressBar />
+
       {/* Subtle warm cotton paper grain */}
       <div className="pointer-events-none fixed inset-0 opacity-[0.26] grain-layer" />
 
@@ -428,97 +432,113 @@ export default function HomeScrapbook({
         ref={collageSectionRef}
         className="relative z-10 mx-auto max-w-[1280px] px-5 pb-24 pt-14 sm:px-10 sm:pt-20 lg:px-16"
       >
-        <div className="mb-10 flex items-center justify-between border-b border-ink/[0.08] pb-3.5 text-[12px] tracking-[0.14em] text-ink/45">
-          <span>ARCHIVE · {quoteCount} QUOTES · {clipCount} CLIPS</span>
-          <span className="hidden sm:inline">{SCRAPBOOK_CONFIG.corners.topRightTitle}</span>
-        </div>
+        <ScrollReveal variant="fade" duration={640}>
+          <div className="mb-10 flex items-center justify-between border-b border-ink/[0.08] pb-3.5 text-[12px] tracking-[0.14em] text-ink/45">
+            <span>ARCHIVE · {quoteCount} QUOTES · {clipCount} CLIPS</span>
+            <span className="hidden sm:inline">{SCRAPBOOK_CONFIG.corners.topRightTitle}</span>
+          </div>
+        </ScrollReveal>
 
         {/* Band 1: Quiet Editorial Prompt + Editable Cutout Paper Airplane */}
         <section className="grid grid-cols-1 items-center gap-10 border-b border-ink/[0.07] pb-14 lg:grid-cols-12 lg:gap-8">
           <div className="relative lg:col-span-7">
-            <p className="font-display text-[17px] italic tracking-[0.03em] text-klein/80 sm:text-[19px]">
-              {SCRAPBOOK_CONFIG.hero.questionPrompt}
-            </p>
-            <h2
-              style={{ textWrap: "balance" }}
-              className="mt-3 max-w-[560px] font-serif text-[clamp(1.45rem,2.4vw,2rem)] font-medium leading-[1.48] tracking-[0.02em] text-ink"
-            >
-              {SCRAPBOOK_CONFIG.hero.questionZh}
-            </h2>
-            <p className="mt-4 max-w-[510px] font-serif text-[15.5px] leading-[1.9] tracking-[0.03em] text-ink/70">
-              {SCRAPBOOK_CONFIG.hero.subtitleZh}
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] tracking-[0.04em] text-ink/55">
-              <span>点击任意拼贴照片即可放大阅读或更换图片</span>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={onOpenSpatialQuotes}
-                className="inline-flex items-center gap-1.5 text-klein underline decoration-klein/35 underline-offset-4 transition-colors hover:text-klein-deep"
+            <ScrollReveal variant="up" delay={0}>
+              <p className="font-display text-[17px] italic tracking-[0.03em] text-klein/80 sm:text-[19px]">
+                {SCRAPBOOK_CONFIG.hero.questionPrompt}
+              </p>
+            </ScrollReveal>
+            <ScrollReveal variant="up" delay={90}>
+              <h2
+                style={{ textWrap: "balance" }}
+                className="mt-3 max-w-[560px] font-serif text-[clamp(1.45rem,2.4vw,2rem)] font-medium leading-[1.48] tracking-[0.02em] text-ink"
               >
-                <SpatialCanvasIcon size={14} />
-                进入空间漫游画布
-                <ArrowUpRightIcon size={13} />
-              </button>
-            </div>
+                {SCRAPBOOK_CONFIG.hero.questionZh}
+              </h2>
+            </ScrollReveal>
+            <ScrollReveal variant="up" delay={170}>
+              <p className="mt-4 max-w-[510px] font-serif text-[15.5px] leading-[1.9] tracking-[0.03em] text-ink/70">
+                {SCRAPBOOK_CONFIG.hero.subtitleZh}
+              </p>
+            </ScrollReveal>
+
+            <ScrollReveal variant="up" delay={240}>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] tracking-[0.04em] text-ink/55">
+                <span>点击任意拼贴照片即可放大阅读或更换图片</span>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={onOpenSpatialQuotes}
+                  className="inline-flex items-center gap-1.5 text-klein underline decoration-klein/35 underline-offset-4 transition-colors hover:text-klein-deep"
+                >
+                  <SpatialCanvasIcon size={14} />
+                  进入空间漫游画布
+                  <ArrowUpRightIcon size={13} />
+                </button>
+              </div>
+            </ScrollReveal>
           </div>
 
           {/* Right: Editable Cutout Paper Airplane + Handwritten Flight Trail */}
           <div className="relative flex flex-col items-center lg:col-span-5 lg:items-end">
-            <div
-              style={{ transform: `rotate(${airplaneCutout.rotateDeg}deg)` }}
-              className="group relative w-full max-w-[300px] transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.015] sm:max-w-[340px]"
-            >
-              <button
-                type="button"
-                onClick={() => openInspect("cutout", airplaneCutout.id, false)}
-                className="block w-full text-left"
-              >
-                <HoloCard
-                  tiltMax={7}
-                  subtleRest
-                  innerClassName="overflow-hidden rounded-[2px] bg-[#f4f1ea] p-2.5 shadow-[0_18px_40px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+            <ScrollReveal variant="right" delay={120} className="w-full max-w-[300px] sm:max-w-[340px]">
+              <ScrollParallax speed={26} tilt={1.8}>
+                <div
+                  style={{ transform: `rotate(${airplaneCutout.rotateDeg}deg)` }}
+                  className="group relative w-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.015]"
                 >
-                  <ScrapbookMediaImage
-                    src={airplaneCutout.src}
-                    alt={airplaneCutout.alt}
-                    className="aspect-[4/3] w-full rounded-[2px] object-cover"
-                  />
-                </HoloCard>
-                <p
-                  style={{ fontFamily: "var(--font-script)" }}
-                  className="mt-2.5 text-center text-[19px] text-ink/60 group-hover:text-klein"
-                >
-                  {airplaneCutout.caption}
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => openInspect("cutout", airplaneCutout.id, true)}
-                aria-label={`编辑或更换${airplaneCutout.title}`}
-                className="absolute right-4 top-4 inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper/92 px-2.5 text-[12px] text-ink/75 opacity-90 shadow-sm transition-opacity hover:border-klein/50 hover:text-klein sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-              >
-                <PenIcon size={12} />
-                换图
-              </button>
-            </div>
+                  <button
+                    type="button"
+                    onClick={() => openInspect("cutout", airplaneCutout.id, false)}
+                    className="block w-full text-left"
+                  >
+                    <HoloCard
+                      tiltMax={7}
+                      subtleRest
+                      innerClassName="overflow-hidden rounded-[2px] bg-[#f4f1ea] p-2.5 shadow-[0_18px_40px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+                    >
+                      <ScrapbookMediaImage
+                        src={airplaneCutout.src}
+                        alt={airplaneCutout.alt}
+                        className="aspect-[4/3] w-full rounded-[2px] object-cover"
+                      />
+                    </HoloCard>
+                    <p
+                      style={{ fontFamily: "var(--font-script)" }}
+                      className="mt-2.5 text-center text-[19px] text-ink/60 group-hover:text-klein"
+                    >
+                      {airplaneCutout.caption}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openInspect("cutout", airplaneCutout.id, true)}
+                    aria-label={`编辑或更换${airplaneCutout.title}`}
+                    className="absolute right-4 top-4 inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper/92 px-2.5 text-[12px] text-ink/75 opacity-90 shadow-sm transition-opacity hover:border-klein/50 hover:text-klein sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                  >
+                    <PenIcon size={12} />
+                    换图
+                  </button>
+                </div>
+              </ScrollParallax>
+            </ScrollReveal>
 
             {/* Hand-drawn dashed flight curve */}
-            <svg
-              viewBox="0 0 180 68"
-              className="mt-1 hidden h-[52px] w-[150px] text-ink/30 lg:block"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 10c42 28 74 36 108 16 14-8 10-22-4-20-12 2-10 18 8 24 18 6 34-2 46-12"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                strokeDasharray="4 4"
-                strokeLinecap="round"
-              />
-            </svg>
+            <ScrollReveal variant="fade" delay={200} className="hidden lg:block">
+              <svg
+                viewBox="0 0 180 68"
+                className="xj-draw-clip mt-1 h-[52px] w-[150px] text-ink/30"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 10c42 28 74 36 108 16 14-8 10-22-4-20-12 2-10 18 8 24 18 6 34-2 46-12"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeDasharray="4 4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </ScrollReveal>
           </div>
         </section>
 
@@ -526,307 +546,56 @@ export default function HomeScrapbook({
         <section className="mt-16 grid grid-cols-1 items-center gap-12 lg:mt-24 lg:grid-cols-12 lg:gap-12">
           {/* Left: Editable Framed photo with tape + handwritten arrow annotation */}
           <div className="relative lg:col-span-5">
-            <div
-              style={{ transform: `rotate(${cafePhoto.rotateDeg}deg)` }}
-              className="group relative w-full max-w-[380px] transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.015]"
-            >
-              <button
-                type="button"
-                onClick={() => openInspect("photo", cafePhoto.id, false)}
-                className="relative block w-full text-left"
-              >
-                {/* Washi masking tape strip */}
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-3.5 left-1/2 z-40 h-6 w-24 -translate-x-1/2 -rotate-[2deg] bg-[#E8E2D2]/85 shadow-sm ring-1 ring-ink/[0.06]"
-                />
-                <HoloCard
-                  tiltMax={7}
-                  subtleRest
-                  innerClassName="overflow-hidden bg-white p-3.5 pb-6 shadow-[0_24px_50px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+            <ScrollReveal variant="left" delay={60} className="w-full max-w-[380px]">
+              <ScrollParallax speed={-22} tilt={-1.6}>
+                <div
+                  style={{ transform: `rotate(${cafePhoto.rotateDeg}deg)` }}
+                  className="group relative w-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.015]"
                 >
-                  <ScrapbookMediaImage
-                    src={cafePhoto.src}
-                    alt={cafePhoto.alt}
-                    className="aspect-[3/4] w-full object-cover"
-                  />
-                  <div className="mt-3.5 flex items-baseline justify-between gap-2 px-1">
-                    <span className="font-serif text-[13.5px] text-ink/75">{cafePhoto.location}</span>
-                    <span className="font-display text-[12px] tracking-[0.14em] text-ink/45">
-                      {cafePhoto.dateLabel}
-                    </span>
-                  </div>
-                </HoloCard>
-              </button>
-              <button
-                type="button"
-                onClick={() => openInspect("photo", cafePhoto.id, true)}
-                aria-label={`编辑或更换${cafePhoto.title}`}
-                className="absolute right-5 top-5 inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper/92 px-2.5 text-[12px] text-ink/75 opacity-90 shadow-sm transition-opacity hover:border-klein/50 hover:text-klein sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-              >
-                <PenIcon size={12} />
-                换图 / 编辑
-              </button>
-            </div>
-
-            {/* Handwritten caption with pointing arrow */}
-            <div className="mt-4 flex items-center gap-3 pl-3">
-              <svg
-                viewBox="0 0 46 34"
-                className="h-7 w-10 shrink-0 text-klein/55"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M42 26C26 28 14 20 12 6M12 6l-5 7M12 6l7 5"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <p
-                style={{ fontFamily: "var(--font-script)" }}
-                className="text-[20px] leading-snug text-ink/70"
-              >
-                {cafePhoto.handwrittenCaption}
-              </p>
-            </div>
-          </div>
-
-          {/* Right: Diary Letter Paragraphs with hand-drawn underline & circle */}
-          <div className="relative lg:col-span-6 lg:col-start-7">
-            <p
-              style={{ fontFamily: "var(--font-script)" }}
-              className="text-[28px] text-klein/85"
-            >
-              {letter.kicker}
-            </p>
-
-            <div className="mt-5 space-y-6 font-serif text-[17px] leading-[2.05] tracking-[0.03em] text-ink/82 sm:text-[18px]">
-              <p>
-                有时候我们收藏一句话，并不是为了记住某段大道理，只是想
-                <span className="relative mx-1 inline-block px-1">
-                  {letter.highlightedPhrase}
-                  {/* Hand-drawn oval doodle around phrase */}
-                  <svg
-                    viewBox="0 0 220 44"
-                    preserveAspectRatio="none"
-                    className="pointer-events-none -inset-x-2 -inset-y-1.5 absolute h-[calc(100%+10px)] w-[calc(100%+16px)] text-klein/45"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M14 26C6 12 48 5 118 6c62 1 96 10 92 22-4 11-54 13-112 11C44 37 16 33 22 20"
-                      stroke="currentColor"
-                      strokeWidth="1.3"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>
-                ，那盏灯，和站在街角的自己。
-              </p>
-
-              <p className="relative">{letter.paragraphs[1]}</p>
-            </div>
-
-            <div className="mt-6 flex items-center justify-between border-t border-ink/[0.08] pt-4">
-              <span
-                style={{ fontFamily: "var(--font-script)" }}
-                className="text-[21px] text-ink/60"
-              >
-                {letter.signature}
-              </span>
-
-              {/* Hand-drawn tiny bicycle SVG doodle */}
-              <svg
-                viewBox="0 0 88 46"
-                className="h-9 w-16 text-ink/40"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle cx="20" cy="31" r="10.5" stroke="currentColor" strokeWidth="1.4" />
-                <circle cx="64" cy="31" r="10.5" stroke="currentColor" strokeWidth="1.4" />
-                <path
-                  d="M20 31 35 16h20l9 15M35 16l6 15h-21M53 11h8M31 12h7"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M4 42c18-3 36 2 56-1 10-1 18-1 24 1"
-                  stroke="currentColor"
-                  strokeWidth="1"
-                  strokeDasharray="3 3"
-                />
-              </svg>
-            </div>
-          </div>
-        </section>
-
-        {/* Band 3: Watercolor Hills + Bicycle Alley Photo + Restrained NOTE Block */}
-        <section className="mt-16 grid grid-cols-1 items-start gap-12 lg:mt-24 lg:grid-cols-12 lg:gap-10">
-          {/* Editable Watercolor landscape cutout + Wavy sea doodle */}
-          <div className="lg:col-span-5 lg:pt-6">
-            <div
-              style={{ transform: `rotate(${hillsCutout.rotateDeg}deg)` }}
-              className="group relative w-full max-w-[390px] transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.015]"
-            >
-              <button
-                type="button"
-                onClick={() => openInspect("cutout", hillsCutout.id, false)}
-                className="block w-full text-left"
-              >
-                <HoloCard
-                  tiltMax={7}
-                  subtleRest
-                  innerClassName="overflow-hidden rounded-[2px] bg-[#f4f1ea] p-2 shadow-[0_18px_42px_-22px_rgba(28,25,23,0.32)] ring-1 ring-ink/[0.08]"
-                >
-                  <ScrapbookMediaImage
-                    src={hillsCutout.src}
-                    alt={hillsCutout.alt}
-                    className="aspect-[4/3] w-full object-cover"
-                  />
-                </HoloCard>
-                <p className="mt-3 font-serif text-[13.5px] tracking-[0.04em] text-ink/55 group-hover:text-klein">
-                  {hillsCutout.caption}
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => openInspect("cutout", hillsCutout.id, true)}
-                aria-label={`编辑或更换${hillsCutout.title}`}
-                className="absolute right-4 top-4 inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper/92 px-2.5 text-[12px] text-ink/75 opacity-90 shadow-sm transition-opacity hover:border-klein/50 hover:text-klein sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-              >
-                <PenIcon size={12} />
-                换图
-              </button>
-            </div>
-
-            {/* Wavy line doodle */}
-            <svg
-              viewBox="0 0 180 28"
-              className="mt-5 h-5 w-40 text-ink/25"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M4 14c12-9 24 9 36 0s24 9 36 0 24 9 36 0 24 9 36 0 18 6 28 0"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
-
-            {/* Restrained NOTE block */}
-            <div className="mt-6 max-w-[400px] rounded-[4px] border border-ink/[0.1] bg-white/60 p-6 shadow-[0_14px_34px_-24px_rgba(28,25,23,0.22)]">
-              <div className="flex items-center justify-between">
-                <span className="font-display text-[13px] font-semibold uppercase tracking-[0.22em] text-klein">
-                  {SCRAPBOOK_CONFIG.noteBlock.label}
-                </span>
-                <span className="text-[12px] tracking-[0.12em] text-ink/45">
-                  ★ {starredCount} 星标
-                </span>
-              </div>
-              <h3 className="mt-2.5 font-serif text-[18px] font-medium text-ink">
-                {SCRAPBOOK_CONFIG.noteBlock.heading}
-              </h3>
-              <p className="mt-2.5 text-[14px] leading-[1.85] text-ink/65">
-                {SCRAPBOOK_CONFIG.noteBlock.body}
-              </p>
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => navigate("/manage")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper px-3.5 text-[13px] text-ink/80 transition-colors hover:border-klein/45 hover:text-klein"
-                >
-                  <ListCheckIcon size={14} />
-                  批量管理句子
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/starred")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper px-3.5 text-[13px] text-ink/80 transition-colors hover:border-klein/45 hover:text-klein"
-                >
-                  <StarIcon size={13} filled />
-                  我的星标
-                </button>
-                {hasCustomOverrides && (
                   <button
                     type="button"
-                    onClick={() => void handleResetAllCollage()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper px-3 text-[12.5px] text-ink/65 transition-colors hover:border-klein/45 hover:text-klein"
+                    onClick={() => openInspect("photo", cafePhoto.id, false)}
+                    className="relative block w-full text-left"
                   >
-                    <RefreshIcon size={13} />
-                    恢复默认拼贴
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setInspecting({ kind: "note" })}
-                  className="text-[12.5px] text-ink/55 underline decoration-ink/25 underline-offset-4 hover:text-klein"
-                >
-                  素材替换说明
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Second Editable Framed Photo (Bicycle Alley) + Margin Handwritten Note */}
-          <div className="flex flex-col items-center lg:col-span-6 lg:col-start-7 lg:items-end">
-            <div className="relative w-full max-w-[390px]">
-              <div
-                style={{ transform: `rotate(${alleyPhoto.rotateDeg}deg)` }}
-                className="group relative w-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.015]"
-              >
-                <button
-                  type="button"
-                  onClick={() => openInspect("photo", alleyPhoto.id, false)}
-                  className="relative block w-full text-left"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="absolute -top-3.5 right-10 z-40 h-6 w-20 rotate-[3deg] bg-[#DCE4D7]/85 shadow-sm ring-1 ring-ink/[0.06]"
-                  />
-                  <HoloCard
-                    tiltMax={7}
-                    subtleRest
-                    innerClassName="overflow-hidden bg-white p-3.5 pb-6 shadow-[0_24px_50px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
-                  >
-                    <ScrapbookMediaImage
-                      src={alleyPhoto.src}
-                      alt={alleyPhoto.alt}
-                      className="aspect-[3/4] w-full object-cover"
+                    {/* Washi masking tape strip */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-3.5 left-1/2 z-40 h-6 w-24 -translate-x-1/2 -rotate-[2deg] bg-[#E8E2D2]/85 shadow-sm ring-1 ring-ink/[0.06]"
                     />
-                    <div className="mt-3.5 flex items-baseline justify-between gap-2 px-1">
-                      <span className="font-serif text-[13.5px] text-ink/75">
-                        {alleyPhoto.location}
-                      </span>
-                      <span className="font-display text-[12px] tracking-[0.14em] text-ink/45">
-                        {alleyPhoto.dateLabel}
-                      </span>
-                    </div>
-                  </HoloCard>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openInspect("photo", alleyPhoto.id, true)}
-                  aria-label={`编辑或更换${alleyPhoto.title}`}
-                  className="absolute right-5 top-5 inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper/92 px-2.5 text-[12px] text-ink/75 opacity-90 shadow-sm transition-opacity hover:border-klein/50 hover:text-klein sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                >
-                  <PenIcon size={12} />
-                  换图 / 编辑
-                </button>
-              </div>
+                    <HoloCard
+                      tiltMax={7}
+                      subtleRest
+                      innerClassName="overflow-hidden bg-white p-3.5 pb-6 shadow-[0_24px_50px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+                    >
+                      <ScrapbookMediaImage
+                        src={cafePhoto.src}
+                        alt={cafePhoto.alt}
+                        className="aspect-[3/4] w-full object-cover"
+                      />
+                      <div className="mt-3.5 flex items-baseline justify-between gap-2 px-1">
+                        <span className="font-serif text-[13.5px] text-ink/75">{cafePhoto.location}</span>
+                        <span className="font-display text-[12px] tracking-[0.14em] text-ink/45">
+                          {cafePhoto.dateLabel}
+                        </span>
+                      </div>
+                    </HoloCard>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openInspect("photo", cafePhoto.id, true)}
+                    aria-label={`编辑或更换${cafePhoto.title}`}
+                    className="absolute right-5 top-5 inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper/92 px-2.5 text-[12px] text-ink/75 opacity-90 shadow-sm transition-opacity hover:border-klein/50 hover:text-klein sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                  >
+                    <PenIcon size={12} />
+                    换图 / 编辑
+                  </button>
+                </div>
+              </ScrollParallax>
+            </ScrollReveal>
 
-              <div className="mt-4 flex items-center justify-end gap-3 pr-2">
-                <p
-                  style={{ fontFamily: "var(--font-script)" }}
-                  className="text-right text-[20px] leading-snug text-ink/70"
-                >
-                  {alleyPhoto.handwrittenCaption}
-                </p>
+            {/* Handwritten caption with pointing arrow */}
+            <ScrollReveal variant="up" delay={180}>
+              <div className="mt-4 flex items-center gap-3 pl-3">
                 <svg
                   viewBox="0 0 46 34"
                   className="h-7 w-10 shrink-0 text-klein/55"
@@ -834,44 +603,353 @@ export default function HomeScrapbook({
                   aria-hidden="true"
                 >
                   <path
-                    d="M4 26c16 2 28-6 30-20M34 6l5 7M34 6l-7 5"
+                    pathLength={100}
+                    className="xj-draw-path"
+                    d="M42 26C26 28 14 20 12 6M12 6l-5 7M12 6l7 5"
                     stroke="currentColor"
                     strokeWidth="1.4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                 </svg>
+                <p
+                  style={{ fontFamily: "var(--font-script)" }}
+                  className="text-[20px] leading-snug text-ink/70"
+                >
+                  {cafePhoto.handwrittenCaption}
+                </p>
               </div>
+            </ScrollReveal>
+          </div>
+
+          {/* Right: Diary Letter Paragraphs with hand-drawn underline & circle */}
+          <div className="relative lg:col-span-6 lg:col-start-7">
+            <ScrollReveal variant="up" delay={70}>
+              <p
+                style={{ fontFamily: "var(--font-script)" }}
+                className="text-[28px] text-klein/85"
+              >
+                {letter.kicker}
+              </p>
+            </ScrollReveal>
+
+            <div className="mt-5 space-y-6 font-serif text-[17px] leading-[2.05] tracking-[0.03em] text-ink/82 sm:text-[18px]">
+              <ScrollReveal variant="up" delay={150}>
+                <p>
+                  有时候我们收藏一句话，并不是为了记住某段大道理，只是想
+                  <span className="relative mx-1 inline-block px-1">
+                    {letter.highlightedPhrase}
+                    {/* Hand-drawn oval doodle drawn live on scroll */}
+                    <svg
+                      viewBox="0 0 220 44"
+                      preserveAspectRatio="none"
+                      className="pointer-events-none -inset-x-2 -inset-y-1.5 absolute h-[calc(100%+10px)] w-[calc(100%+16px)] text-klein/45"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        pathLength={100}
+                        className="xj-draw-path"
+                        d="M14 26C6 12 48 5 118 6c62 1 96 10 92 22-4 11-54 13-112 11C44 37 16 33 22 20"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                  ，那盏灯，和站在街角的自己。
+                </p>
+              </ScrollReveal>
+
+              <ScrollReveal variant="up" delay={230}>
+                <p className="relative">{letter.paragraphs[1]}</p>
+              </ScrollReveal>
+            </div>
+
+            <ScrollReveal variant="up" delay={290}>
+              <div className="mt-6 flex items-center justify-between border-t border-ink/[0.08] pt-4">
+                <span
+                  style={{ fontFamily: "var(--font-script)" }}
+                  className="text-[21px] text-ink/60"
+                >
+                  {letter.signature}
+                </span>
+
+                {/* Hand-drawn tiny bicycle SVG doodle */}
+                <svg
+                  viewBox="0 0 88 46"
+                  className="h-9 w-16 text-ink/40"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="20"
+                    cy="31"
+                    r="10.5"
+                    pathLength={100}
+                    className="xj-draw-path"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                  <circle
+                    cx="64"
+                    cy="31"
+                    r="10.5"
+                    pathLength={100}
+                    className="xj-draw-path"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    pathLength={100}
+                    className="xj-draw-path"
+                    d="M20 31 35 16h20l9 15M35 16l6 15h-21M53 11h8M31 12h7"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M4 42c18-3 36 2 56-1 10-1 18-1 24 1"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                  />
+                </svg>
+              </div>
+            </ScrollReveal>
+          </div>
+        </section>
+
+        {/* Band 3: Watercolor Hills + Bicycle Alley Photo + Restrained NOTE Block */}
+        <section className="mt-16 grid grid-cols-1 items-start gap-12 lg:mt-24 lg:grid-cols-12 lg:gap-10">
+          {/* Editable Watercolor landscape cutout + Wavy sea doodle */}
+          <div className="lg:col-span-5 lg:pt-6">
+            <ScrollReveal variant="left" delay={60} className="w-full max-w-[390px]">
+              <ScrollParallax speed={18} tilt={1.4}>
+                <div
+                  style={{ transform: `rotate(${hillsCutout.rotateDeg}deg)` }}
+                  className="group relative w-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.015]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openInspect("cutout", hillsCutout.id, false)}
+                    className="block w-full text-left"
+                  >
+                    <HoloCard
+                      tiltMax={7}
+                      subtleRest
+                      innerClassName="overflow-hidden rounded-[2px] bg-[#f4f1ea] p-2 shadow-[0_18px_42px_-22px_rgba(28,25,23,0.32)] ring-1 ring-ink/[0.08]"
+                    >
+                      <ScrapbookMediaImage
+                        src={hillsCutout.src}
+                        alt={hillsCutout.alt}
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                    </HoloCard>
+                    <p className="mt-3 font-serif text-[13.5px] tracking-[0.04em] text-ink/55 group-hover:text-klein">
+                      {hillsCutout.caption}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openInspect("cutout", hillsCutout.id, true)}
+                    aria-label={`编辑或更换${hillsCutout.title}`}
+                    className="absolute right-4 top-4 inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper/92 px-2.5 text-[12px] text-ink/75 opacity-90 shadow-sm transition-opacity hover:border-klein/50 hover:text-klein sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                  >
+                    <PenIcon size={12} />
+                    换图
+                  </button>
+                </div>
+              </ScrollParallax>
+            </ScrollReveal>
+
+            {/* Wavy line doodle */}
+            <ScrollReveal variant="fade" delay={140}>
+              <svg
+                viewBox="0 0 180 28"
+                className="mt-5 h-5 w-40 text-ink/25"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  pathLength={100}
+                  className="xj-draw-path"
+                  d="M4 14c12-9 24 9 36 0s24 9 36 0 24 9 36 0 24 9 36 0 18 6 28 0"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </ScrollReveal>
+
+            {/* Restrained NOTE block */}
+            <ScrollReveal variant="up" delay={190}>
+              <div className="mt-6 max-w-[400px] rounded-[4px] border border-ink/[0.1] bg-white/60 p-6 shadow-[0_14px_34px_-24px_rgba(28,25,23,0.22)]">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-[13px] font-semibold uppercase tracking-[0.22em] text-klein">
+                    {SCRAPBOOK_CONFIG.noteBlock.label}
+                  </span>
+                  <span className="text-[12px] tracking-[0.12em] text-ink/45">
+                    ★ {starredCount} 星标
+                  </span>
+                </div>
+                <h3 className="mt-2.5 font-serif text-[18px] font-medium text-ink">
+                  {SCRAPBOOK_CONFIG.noteBlock.heading}
+                </h3>
+                <p className="mt-2.5 text-[14px] leading-[1.85] text-ink/65">
+                  {SCRAPBOOK_CONFIG.noteBlock.body}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/manage")}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper px-3.5 text-[13px] text-ink/80 transition-colors hover:border-klein/45 hover:text-klein"
+                  >
+                    <ListCheckIcon size={14} />
+                    批量管理句子
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/starred")}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper px-3.5 text-[13px] text-ink/80 transition-colors hover:border-klein/45 hover:text-klein"
+                  >
+                    <StarIcon size={13} filled />
+                    我的星标
+                  </button>
+                  {hasCustomOverrides && (
+                    <button
+                      type="button"
+                      onClick={() => void handleResetAllCollage()}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper px-3 text-[12.5px] text-ink/65 transition-colors hover:border-klein/45 hover:text-klein"
+                    >
+                      <RefreshIcon size={13} />
+                      恢复默认拼贴
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setInspecting({ kind: "note" })}
+                    className="text-[12.5px] text-ink/55 underline decoration-ink/25 underline-offset-4 hover:text-klein"
+                  >
+                    素材替换说明
+                  </button>
+                </div>
+              </div>
+            </ScrollReveal>
+          </div>
+
+          {/* Right: Second Editable Framed Photo (Bicycle Alley) + Margin Handwritten Note */}
+          <div className="flex flex-col items-center lg:col-span-6 lg:col-start-7 lg:items-end">
+            <div className="relative w-full max-w-[390px]">
+              <ScrollReveal variant="right" delay={100}>
+                <ScrollParallax speed={-26} tilt={1.8}>
+                  <div
+                    style={{ transform: `rotate(${alleyPhoto.rotateDeg}deg)` }}
+                    className="group relative w-full transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.015]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openInspect("photo", alleyPhoto.id, false)}
+                      className="relative block w-full text-left"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-3.5 right-10 z-40 h-6 w-20 rotate-[3deg] bg-[#DCE4D7]/85 shadow-sm ring-1 ring-ink/[0.06]"
+                      />
+                      <HoloCard
+                        tiltMax={7}
+                        subtleRest
+                        innerClassName="overflow-hidden bg-white p-3.5 pb-6 shadow-[0_24px_50px_-24px_rgba(28,25,23,0.35)] ring-1 ring-ink/[0.08]"
+                      >
+                        <ScrapbookMediaImage
+                          src={alleyPhoto.src}
+                          alt={alleyPhoto.alt}
+                          className="aspect-[3/4] w-full object-cover"
+                        />
+                        <div className="mt-3.5 flex items-baseline justify-between gap-2 px-1">
+                          <span className="font-serif text-[13.5px] text-ink/75">
+                            {alleyPhoto.location}
+                          </span>
+                          <span className="font-display text-[12px] tracking-[0.14em] text-ink/45">
+                            {alleyPhoto.dateLabel}
+                          </span>
+                        </div>
+                      </HoloCard>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openInspect("photo", alleyPhoto.id, true)}
+                      aria-label={`编辑或更换${alleyPhoto.title}`}
+                      className="absolute right-5 top-5 inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-ink/15 bg-paper/92 px-2.5 text-[12px] text-ink/75 opacity-90 shadow-sm transition-opacity hover:border-klein/50 hover:text-klein sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                    >
+                      <PenIcon size={12} />
+                      换图 / 编辑
+                    </button>
+                  </div>
+                </ScrollParallax>
+              </ScrollReveal>
+
+              <ScrollReveal variant="up" delay={210}>
+                <div className="mt-4 flex items-center justify-end gap-3 pr-2">
+                  <p
+                    style={{ fontFamily: "var(--font-script)" }}
+                    className="text-right text-[20px] leading-snug text-ink/70"
+                  >
+                    {alleyPhoto.handwrittenCaption}
+                  </p>
+                  <svg
+                    viewBox="0 0 46 34"
+                    className="h-7 w-10 shrink-0 text-klein/55"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      pathLength={100}
+                      className="xj-draw-path"
+                      d="M4 26c16 2 28-6 30-20M34 6l5 7M34 6l-7 5"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+              </ScrollReveal>
             </div>
           </div>
         </section>
 
         {/* Centered Footer Emblem */}
-        <footer className="mt-24 flex flex-col items-center text-center">
-          <svg
-            viewBox="0 0 48 48"
-            className="h-8 w-8 text-klein/65"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M24 4v12M24 32v12M4 24h12M32 24h12M10 10l8 8M30 30l8 8M38 10l-8 8M18 30l-8 8"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-            />
-            <circle cx="24" cy="24" r="3.5" fill="currentColor" />
-          </svg>
-          <p
-            style={{ fontFamily: "var(--font-script)" }}
-            className="mt-3 text-[34px] leading-none text-ink/85"
-          >
-            {SCRAPBOOK_CONFIG.footer.scriptBrand}
-          </p>
-          <p className="mt-2.5 text-[12px] uppercase tracking-[0.22em] text-ink/45">
-            {SCRAPBOOK_CONFIG.footer.subtitle}
-          </p>
-        </footer>
+        <ScrollReveal variant="scale" delay={80}>
+          <footer className="mt-24 flex flex-col items-center text-center">
+            <svg
+              viewBox="0 0 48 48"
+              className="h-8 w-8 text-klein/65"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                pathLength={100}
+                className="xj-draw-path"
+                d="M24 4v12M24 32v12M4 24h12M32 24h12M10 10l8 8M30 30l8 8M38 10l-8 8M18 30l-8 8"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+              />
+              <circle cx="24" cy="24" r="3.5" fill="currentColor" />
+            </svg>
+            <p
+              style={{ fontFamily: "var(--font-script)" }}
+              className="mt-3 text-[34px] leading-none text-ink/85"
+            >
+              {SCRAPBOOK_CONFIG.footer.scriptBrand}
+            </p>
+            <p className="mt-2.5 text-[12px] uppercase tracking-[0.22em] text-ink/45">
+              {SCRAPBOOK_CONFIG.footer.subtitle}
+            </p>
+          </footer>
+        </ScrollReveal>
       </main>
 
       {/* Click-to-inspect & inline visual editor modal */}

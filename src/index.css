@@ -295,6 +295,82 @@
   animation: xj-spatial-breathe 13s ease-in-out infinite alternate;
 }
 
+/* ---------- Scroll Choreography (Bidirectional Enter/Exit & Ink Stroke Draw) ---------- */
+.xj-scroll-reveal {
+  will-change: transform, opacity;
+  transition:
+    transform 420ms cubic-bezier(0.4, 0, 1, 1) 0ms,
+    opacity 360ms ease 0ms;
+}
+
+.xj-scroll-reveal[data-inview="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  transition:
+    transform var(--xj-dur, 760ms) cubic-bezier(0.22, 1, 0.36, 1) var(--xj-delay, 0ms),
+    opacity var(--xj-dur, 760ms) cubic-bezier(0.22, 1, 0.36, 1) var(--xj-delay, 0ms);
+}
+
+.xj-scroll-reveal[data-inview="false"] {
+  opacity: 0;
+}
+
+.xj-scroll-reveal[data-inview="false"][data-reveal="up"] {
+  transform: translate3d(0, 38px, 0);
+}
+
+.xj-scroll-reveal[data-inview="false"][data-reveal="down"] {
+  transform: translate3d(0, -30px, 0);
+}
+
+.xj-scroll-reveal[data-inview="false"][data-reveal="left"] {
+  transform: translate3d(-44px, 16px, 0) rotate(-1.6deg);
+}
+
+.xj-scroll-reveal[data-inview="false"][data-reveal="right"] {
+  transform: translate3d(44px, 16px, 0) rotate(1.6deg);
+}
+
+.xj-scroll-reveal[data-inview="false"][data-reveal="scale"] {
+  transform: translate3d(0, 26px, 0) scale(0.94);
+}
+
+.xj-scroll-reveal[data-inview="false"][data-reveal="fade"] {
+  transform: translate3d(0, 14px, 0);
+}
+
+.xj-scroll-parallax {
+  transform: translate3d(0, var(--sy, 0px), 0) rotate(var(--sr, 0deg));
+  will-change: transform;
+}
+
+.xj-draw-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 450ms ease 0ms;
+}
+
+[data-inview="true"] .xj-draw-path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1150ms cubic-bezier(0.22, 1, 0.36, 1) 220ms;
+}
+
+.xj-draw-clip {
+  clip-path: inset(0 100% 0 0);
+  opacity: 0.25;
+  transition:
+    clip-path 380ms ease 0ms,
+    opacity 300ms ease 0ms;
+}
+
+[data-inview="true"] .xj-draw-clip {
+  clip-path: inset(0 0% 0 0);
+  opacity: 1;
+  transition:
+    clip-path 1150ms cubic-bezier(0.22, 1, 0.36, 1) 240ms,
+    opacity 600ms ease 180ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -303,6 +379,21 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .xj-scroll-reveal,
+  .xj-scroll-reveal[data-inview="false"] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .xj-scroll-parallax {
+    transform: none !important;
+  }
+  .xj-draw-path {
+    stroke-dashoffset: 0 !important;
+  }
+  .xj-draw-clip {
+    clip-path: none !important;
+    opacity: 1 !important;
   }
 }
 

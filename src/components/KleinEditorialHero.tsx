@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SCRAPBOOK_CONFIG } from "../data/scrapbookHome";
 import { useLiveDate } from "../utils/date";
+import { prefersReducedMotion, subscribeToScrollFrame } from "./ScrollMotion";
 import {
   ArrowUpRightIcon,
   CloseIcon,
@@ -52,6 +53,42 @@ export default function KleinEditorialHero({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const banner = SCRAPBOOK_CONFIG.editorialBanner;
 
+  const sectionRef = useRef<HTMLElement>(null);
+  const bgImgRef = useRef<HTMLImageElement>(null);
+  const headlineRef = useRef<HTMLDivElement>(null);
+  const footerBandRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const updateHeroScroll = () => {
+      const section = sectionRef.current;
+      if (!section) return;
+      const vh = Math.max(window.innerHeight || 900, section.offsetHeight || 900);
+      const progress = Math.max(0, Math.min(1.15, window.scrollY / vh));
+
+      if (bgImgRef.current) {
+        const bgY = progress * vh * 0.24;
+        const bgScale = 1.02 + progress * 0.06;
+        bgImgRef.current.style.transform = `translate3d(0, ${bgY.toFixed(1)}px, 0) scale(${bgScale.toFixed(4)})`;
+      }
+      if (headlineRef.current) {
+        const headY = -progress * 48;
+        const headOpacity = Math.max(0.18, 1 - progress * 0.92);
+        headlineRef.current.style.transform = `translate3d(0, ${headY.toFixed(1)}px, 0)`;
+        headlineRef.current.style.opacity = headOpacity.toFixed(3);
+      }
+      if (footerBandRef.current) {
+        const footY = -progress * 26;
+        const footOpacity = Math.max(0.24, 1 - progress * 0.85);
+        footerBandRef.current.style.transform = `translate3d(0, ${footY.toFixed(1)}px, 0)`;
+        footerBandRef.current.style.opacity = footOpacity.toFixed(3);
+      }
+    };
+
+    updateHeroScroll();
+    return subscribeToScrollFrame(updateHeroScroll);
+  }, []);
+
   const dayLabel = String(now.getDate()).padStart(2, "0");
   const monthLabel = MONTH_SHORT_NAMES[now.getMonth()] ?? "Dec";
   const dateLine = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${dayLabel}`;
@@ -93,17 +130,20 @@ export default function KleinEditorialHero({
 
   return (
     <section
+      ref={sectionRef}
       aria-label="全屏主页封面与导航"
       className="relative min-h-[100dvh] w-full overflow-hidden bg-[#0A1D54] text-[#FAF9F6]"
     >
-      {/* Full-bleed cobalt hillside illustration bundled via Vite */}
+      {/* Full-bleed cobalt hillside illustration with GPU depth parallax */}
       {!bgFailed && (
         <img
+          ref={bgImgRef}
           src={banner.backgroundImage}
           alt="深蓝夜色山丘手账版画全屏背景"
           referrerPolicy="no-referrer"
           onError={() => setBgFailed(true)}
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_56%]"
+          style={{ transform: "scale(1.02)" }}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_56%] will-change-transform"
         />
       )}
 
@@ -252,27 +292,41 @@ export default function KleinEditorialHero({
           </div>
 
           {/* Upper-middle Editorial Serif Headline */}
-          <div className="mt-auto px-6 pb-8 pt-14 sm:px-12 lg:px-16 lg:pb-10 lg:pt-24">
-            <p className="mb-3 text-[12px] tracking-[0.16em] text-[#FAF9F6]/65 lg:hidden">
+          <div
+            ref={headlineRef}
+            className="mt-auto px-6 pb-8 pt-14 will-change-transform sm:px-12 lg:px-16 lg:pb-10 lg:pt-24"
+          >
+            <p className="mb-3 text-[12px] tracking-[0.16em] text-[#FAF9F6]/65 lg:hidden xj-anim-up">
               ( {dayLabel} {monthLabel} ) · {dateLine}
             </p>
             <h1
               style={{ textWrap: "balance" }}
               className="max-w-[780px] font-serif text-[clamp(2.1rem,4.3vw,3.75rem)] font-normal leading-[1.18] tracking-[-0.015em] text-[#FAF9F6] drop-shadow-[0_3px_22px_rgba(5,12,38,0.52)]"
             >
-              <span className="block">{banner.headlineLine1}</span>
-              <span className="block">{banner.headlineLine2}</span>
+              <span className="block xj-anim-up">{banner.headlineLine1}</span>
+              <span className="block xj-anim-up" style={{ animationDelay: "90ms" }}>
+                {banner.headlineLine2}
+              </span>
             </h1>
-            <p className="mt-3.5 font-display text-[19px] italic tracking-[0.02em] text-[#FAF9F6]/82 drop-shadow-[0_2px_14px_rgba(5,12,38,0.45)] sm:text-[22px]">
+            <p
+              style={{ animationDelay: "180ms" }}
+              className="mt-3.5 font-display text-[19px] italic tracking-[0.02em] text-[#FAF9F6]/82 drop-shadow-[0_2px_14px_rgba(5,12,38,0.45)] sm:text-[22px] xj-anim-up"
+            >
               {banner.subheadline}
             </p>
           </div>
 
           {/* Lower split band separated by crisp horizontal hairline */}
-          <div className="border-t border-[#FAF9F6]/22 px-6 pb-9 pt-7 sm:px-12 lg:px-16 lg:pb-12 lg:pt-8">
+          <div
+            ref={footerBandRef}
+            className="border-t border-[#FAF9F6]/22 px-6 pb-9 pt-7 will-change-transform sm:px-12 lg:px-16 lg:pb-12 lg:pt-8"
+          >
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
               {/* Lower-left CTA */}
-              <div className="flex flex-wrap items-center gap-4 lg:col-span-5">
+              <div
+                style={{ animationDelay: "240ms" }}
+                className="flex flex-wrap items-center gap-4 lg:col-span-5 xj-anim-up"
+              >
                 <button
                   type="button"
                   onClick={() => navigate("/quotes")}
@@ -292,12 +346,13 @@ export default function KleinEditorialHero({
 
               {/* Lower-right numbered 1 / 2 / 3 editorial index */}
               <div className="space-y-4 lg:col-span-6 lg:col-start-7">
-                {indexedPillars.map((pillar) => (
+                {indexedPillars.map((pillar, idx) => (
                   <button
                     key={pillar.num}
                     type="button"
                     onClick={pillar.onClick}
-                    className="group flex w-full items-start gap-4 text-left transition-opacity hover:opacity-100"
+                    style={{ animationDelay: `${260 + idx * 80}ms` }}
+                    className="group flex w-full items-start gap-4 text-left transition-opacity hover:opacity-100 xj-anim-up"
                   >
                     <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#07153D]/74 text-[12px] font-medium tabular-nums text-[#FAF9F6]/90 ring-1 ring-[#FAF9F6]/28 transition-colors group-hover:bg-[#FAF9F6] group-hover:text-klein group-hover:ring-[#FAF9F6]">
                       {pillar.num}
